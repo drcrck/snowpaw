@@ -148,4 +148,25 @@
     <string name="battery_back_hint">Poi torna qui: la registrazione parte da sola.</string>
     <string name="season_secondary">%1$s sciati · max %2$s</string>
     <string name="activity_searching">Cerco il GPS…</string>
+    <string name="pause">Pausa</string>
+    <string name="resume">Riprendi</string>
+    <string name="paused">In pausa</string>
+    <string name="paused_for">In pausa · %1$s</string>
+    <string name="paused_hint">Pausa pranzo? Il GPS riposa per risparmiare batteria. La registrazione riprende da sola quando ti allontani.</string>
+    <string name="notification_day">Oggi: %1$s · %2$s</string>
+    <string name="recording_with">In registrazione · %1$s</string>
+    <string name="just_started">Appena partito</string>
+    <string name="last_run">Ultima discesa</string>
+    <string name="last_run_vertical">Dislivello</string>
+    <string name="last_run_top">Velocità max</string>
+    <string name="no_runs_yet">La tua prima discesa comparirà qui</string>
+    <string name="today_summary">Oggi: %1$s · %2$s · %3$s</string>
+    <string name="gps_outdoors_tip">Ancora niente? Esci all\'aperto, con il cielo libero sopra di te.</string>
+    <string name="stop_text_discard_short">Questa registrazione dura meno di 5 minuti e non ha discese, quindi non verrà tenuta.</string>
+    <string name="stop_text_discard_nogps">Snowpaw non ha ancora avuto una posizione GPS, quindi non c\'è niente da tenere.</string>
+    <string name="stop_and_discard">Ferma e scarta</string>
+    <string name="discarded_nogps_text">Snowpaw non ha mai avuto una posizione GPS, quindi non c\'era niente da registrare. La prossima volta aspetta “GPS buono” prima di mettere via il telefono.</string>
+    <string name="battery_done">Fatto: Snowpaw può registrare tutto il giorno.</string>
+    <string name="osm_live_attribution">© OpenStreetMap contributors · OpenSnowMap.org</string>
+    <string name="recording_with_place">%1$s · %2$s</string>
 </resources>

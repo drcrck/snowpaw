@@ -3,10 +3,13 @@ package io.github.drcrck.snowpaw.ui
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Point
 import android.view.MotionEvent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -79,6 +82,8 @@ fun LiveMap(
     points: List<TrackPoint>,
     segments: List<Segment>,
     position: TrackPoint?,
+    /** La posizione è vecchia (GPS perso o in pausa): il pallino diventa un anello grigio. */
+    stale: Boolean,
     follow: Boolean,
     onUserMoved: () -> Unit,
     modifier: Modifier = Modifier,
@@ -102,12 +107,15 @@ fun LiveMap(
         map.clearTrack()
         map.addTrack(geo, segments, segments.map { if (it.type == SegmentType.LIFT) TrackColors.lift else TrackColors.run }, null, density)
         map.overlays += here
-        map.overlays += CopyrightOverlay(context)
+        map.overlays += CopyrightOverlay(context).apply {
+            setCopyrightNotice(context.getString(io.github.drcrck.snowpaw.R.string.osm_live_attribution))
+        }
         map.invalidate()
     }
 
-    LaunchedEffect(position, follow) {
+    LaunchedEffect(position, follow, stale) {
         here.position = position
+        here.stale = stale
         if (position != null && follow) {
             val p = GeoPoint(position.lat, position.lon)
             if (map.width > 0) map.controller.animateTo(p) else map.controller.setCenter(p)
@@ -121,7 +129,8 @@ fun LiveMap(
 @Composable
 private fun rememberMapView(): MapView {
     val context = LocalContext.current
-    val map = remember {
+    val dark = isSystemInDarkTheme()
+    val map = remember(dark) {
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
@@ -129,6 +138,8 @@ private fun rememberMapView(): MapView {
             minZoomLevel = 4.0
             maxZoomLevel = 18.0
             overlays += pistesOverlay(context)
+            // col tema scuro la mappa chiara abbaglierebbe: la si attenua un po'
+            if (dark) overlayManager.tilesOverlay.setColorFilter(DIM_FILTER)
         }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -205,9 +216,14 @@ private fun MapView.addTrack(
     }
 }
 
+private val DIM_FILTER = ColorMatrixColorFilter(
+    ColorMatrix().apply { setScale(0.72f, 0.72f, 0.74f, 1f) },
+)
+
 /** Pallino blu notte della posizione attuale, con il cerchio della precisione GPS. */
 private class PositionOverlay(context: Context) : Overlay() {
     var position: TrackPoint? = null
+    var stale = false
     private val density = context.resources.displayMetrics.density
     private val accuracyFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x260E3A5C; style = Paint.Style.FILL }
     private val accuracyStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -215,6 +231,9 @@ private class PositionOverlay(context: Context) : Overlay() {
     }
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TrackColors.run.toArgb() }
+    private val staleRing = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF6B7883.toInt(); style = Paint.Style.STROKE; strokeWidth = 3 * context.resources.displayMetrics.density
+    }
     private val pt = Point()
 
     override fun draw(canvas: Canvas, mapView: MapView, shadow: Boolean) {
@@ -222,6 +241,12 @@ private class PositionOverlay(context: Context) : Overlay() {
         val p = position ?: return
         val proj = mapView.projection
         proj.toPixels(GeoPoint(p.lat, p.lon), pt)
+        if (stale) {
+            // posizione non più attuale: solo un anello grigio vuoto, nessun cerchio di precisione
+            canvas.drawCircle(pt.x.toFloat(), pt.y.toFloat(), 9 * density, ring)
+            canvas.drawCircle(pt.x.toFloat(), pt.y.toFloat(), 7f * density, staleRing)
+            return
+        }
         p.accuracy?.let { acc ->
             val r = proj.metersToPixels(acc)
             if (r > 10 * density) {

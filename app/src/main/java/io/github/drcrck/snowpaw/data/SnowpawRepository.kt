@@ -28,24 +28,25 @@ class SnowpawRepository private constructor(private val dao: SessionDao) {
     suspend fun points(sessionId: Long): List<TrackPoint> = dao.points(sessionId).map { it.toTrackPoint() }
 
     /**
-     * Chiude la giornata e ne salva le statistiche, che restituisce. Una registrazione senza discese
-     * e più corta di [MIN_KEPT_MS] (una prova, un avvio per sbaglio) viene cancellata: in quel caso null.
+     * Chiude la giornata e ne salva le statistiche. Non tiene una registrazione senza posizioni
+     * (il GPS non ha mai preso) né una senza discese più corta di [MIN_KEPT_MS] (una prova, un avvio
+     * per sbaglio): in quei casi la cancella e dice perché.
      */
-    suspend fun finishSession(id: Long): SessionEntity? {
-        val session = dao.getSession(id) ?: return null
+    suspend fun finishSession(id: Long): FinishResult {
+        val session = dao.getSession(id) ?: return FinishResult(null, DiscardReason.NO_GPS)
         val points = points(id)
         if (points.size < 2) {
             dao.deleteSession(id)
-            return null
+            return FinishResult(null, DiscardReason.NO_GPS)
         }
         val stats = withContext(Dispatchers.Default) { SkiAnalyzer.analyze(points) }
-        if (stats.runCount == 0 && points.last().time - points.first().time < MIN_KEPT_MS) {
+        if (isTooShort(points.last().time - points.first().time, stats.runCount)) {
             dao.deleteSession(id)
-            return null
+            return FinishResult(null, DiscardReason.TOO_SHORT)
         }
         val finished = session.withStats(stats, endTime = points.last().time)
         dao.updateSession(finished)
-        return finished
+        return FinishResult(finished, null)
     }
 
     /** Riallinea le statistiche salvate a quelle appena calcolate (es. dopo un miglioramento dell'analisi). */
@@ -100,6 +101,9 @@ class SnowpawRepository private constructor(private val dao: SessionDao) {
         /** Sotto questa durata, senza discese, una registrazione non si tiene. */
         const val MIN_KEPT_MS = 5 * 60_000L
 
+        /** La stessa regola di [finishSession], per avvisare prima di fermare. */
+        fun isTooShort(durationMs: Long, runCount: Int) = runCount == 0 && durationMs < MIN_KEPT_MS
+
         @Volatile
         private var instance: SnowpawRepository? = null
 
@@ -108,3 +112,9 @@ class SnowpawRepository private constructor(private val dao: SessionDao) {
         }
     }
 }
+
+/** Perché una registrazione non è stata tenuta. */
+enum class DiscardReason { NO_GPS, TOO_SHORT }
+
+/** Esito della chiusura: la giornata salvata, oppure il motivo per cui è stata scartata. */
+data class FinishResult(val session: SessionEntity?, val discarded: DiscardReason?)

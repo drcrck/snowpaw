@@ -150,4 +150,25 @@
     <string name="battery_back_hint">Come back here when you are done: recording starts by itself.</string>
     <string name="season_secondary">%1$s skied · top %2$s</string>
     <string name="activity_searching">Looking for GPS…</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="paused">Paused</string>
+    <string name="paused_for">Paused · %1$s</string>
+    <string name="paused_hint">Lunch break? GPS is resting to save battery. Recording resumes by itself when you move off.</string>
+    <string name="notification_day">Today: %1$s · %2$s</string>
+    <string name="recording_with">Recording · %1$s</string>
+    <string name="just_started">Just started</string>
+    <string name="last_run">Last run</string>
+    <string name="last_run_vertical">Vertical</string>
+    <string name="last_run_top">Top speed</string>
+    <string name="no_runs_yet">Your first run will show up here</string>
+    <string name="today_summary">Today: %1$s · %2$s · %3$s</string>
+    <string name="gps_outdoors_tip">Still searching? Step outside with a clear view of the sky.</string>
+    <string name="stop_text_discard_short">This recording is under 5 minutes and has no runs, so it will not be kept.</string>
+    <string name="stop_text_discard_nogps">Snowpaw has not had a GPS position yet, so there is nothing to keep.</string>
+    <string name="stop_and_discard">Stop and discard</string>
+    <string name="discarded_nogps_text">Snowpaw never got a GPS position, so there was nothing to record. Next time, wait for “GPS good” before putting your phone away.</string>
+    <string name="battery_done">Done: Snowpaw can record all day.</string>
+    <string name="osm_live_attribution">© OpenStreetMap contributors · OpenSnowMap.org</string>
+    <string name="recording_with_place">%1$s · %2$s</string>
 </resources>

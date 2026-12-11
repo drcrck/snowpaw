@@ -17,6 +17,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import io.github.drcrck.snowpaw.MainActivity
 import io.github.drcrck.snowpaw.R
+import io.github.drcrck.snowpaw.analysis.Activity
 import io.github.drcrck.snowpaw.analysis.SessionStats
 import io.github.drcrck.snowpaw.analysis.SkiAnalyzer
 import io.github.drcrck.snowpaw.analysis.TrackPoint
@@ -29,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,6 +45,8 @@ class TrackingService : Service() {
     companion object {
         private const val ACTION_START = "io.github.drcrck.snowpaw.START"
         private const val ACTION_STOP = "io.github.drcrck.snowpaw.STOP"
+        private const val ACTION_PAUSE = "io.github.drcrck.snowpaw.PAUSE"
+        private const val ACTION_RESUME = "io.github.drcrck.snowpaw.RESUME"
         private const val CHANNEL_ID = "tracking"
         private const val NOTIFICATION_ID = 1
 
@@ -55,6 +59,15 @@ class TrackingService : Service() {
         private const val ANALYZE_EVERY = 5
         private const val STALE_FIX_MS = 30_000L
 
+        /** In pausa basta una posizione al minuto: serve solo ad accorgersi che si riparte. */
+        private const val PAUSE_INTERVAL_MS = 60_000L
+        /** Ci si è allontanati dalla baita (m in pianta o di quota): la pausa finisce da sola. */
+        private const val RESUME_DISTANCE_M = 120.0
+        private const val RESUME_CLIMB_M = 30.0
+        /** Ogni quanto si aggiorna la notifica anche senza nuovi punti (GPS perso, pausa che scorre). */
+        private const val NOTIFY_TICK_MS = 30_000L
+        private const val GPS_LOST_MS = 30_000L
+
         fun start(context: Context) {
             ContextCompat.startForegroundService(
                 context, Intent(context, TrackingService::class.java).setAction(ACTION_START),
@@ -63,6 +76,14 @@ class TrackingService : Service() {
 
         fun stop(context: Context) {
             context.startService(Intent(context, TrackingService::class.java).setAction(ACTION_STOP))
+        }
+
+        fun pause(context: Context) {
+            context.startService(Intent(context, TrackingService::class.java).setAction(ACTION_PAUSE))
+        }
+
+        fun resume(context: Context) {
+            context.startService(Intent(context, TrackingService::class.java).setAction(ACTION_RESUME))
         }
 
         fun hasLocationPermission(context: Context) =
@@ -77,6 +98,7 @@ class TrackingService : Service() {
     private var running = false
     private var beginJob: Job? = null
     private var consumer: Job? = null
+    private var ticker: Job? = null
     @Volatile private var channel: Channel<TrackPoint>? = null
 
     // Usati solo dal consumer (una coroutine alla volta)
@@ -84,6 +106,11 @@ class TrackingService : Service() {
     private val points = ArrayList<TrackPoint>()
     private var lastSaved: TrackPoint? = null
     private var sinceAnalysis = 0
+    private var lastStats: SessionStats? = null
+
+    // Pausa: cambiata solo sul thread principale
+    @Volatile private var paused = false
+    private var pauseAnchor: TrackPoint? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -99,9 +126,19 @@ class TrackingService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            stopTracking()
-            return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_STOP -> {
+                stopTracking()
+                return START_NOT_STICKY
+            }
+            ACTION_PAUSE -> {
+                setPaused(true)
+                return START_STICKY
+            }
+            ACTION_RESUME -> {
+                setPaused(false)
+                return START_STICKY
+            }
         }
         if (!hasLocationPermission(this)) {
             stopSelf()
@@ -143,12 +180,39 @@ class TrackingService : Service() {
             // nello scope del servizio, non figlio di beginJob: stopTracking() attende beginJob prima di chiudere il canale
             consumer = scope.launch { for (p in ch) handle(p) }
             withContext(Dispatchers.Main) { requestUpdates() }
+            // la notifica deve dire "nessun segnale" o il tempo di pausa anche quando non arrivano punti
+            // nello scope del servizio: un figlio infinito di beginJob bloccherebbe stopTracking()
+            ticker = scope.launch {
+                while (true) {
+                    delay(NOTIFY_TICK_MS)
+                    notifyState()
+                }
+            }
         }
+    }
+
+    /** Pausa (pranzo in baita): GPS al minimo. Si chiama sul thread principale. */
+    private fun setPaused(value: Boolean) {
+        if (!running || paused == value) return
+        paused = value
+        val now = System.currentTimeMillis()
+        if (value) {
+            pauseAnchor = TrackingState.state.value.lastFix ?: lastSaved
+            TrackingState.update { it.copy(paused = true, pausedSince = now) }
+        } else {
+            pauseAnchor = null
+            TrackingState.update {
+                it.copy(paused = false, pausedTotalMs = it.pausedTotalMs + (now - it.pausedSince).coerceAtLeast(0L))
+            }
+        }
+        location.stop()
+        requestUpdates()
+        notifyState()
     }
 
     private fun requestUpdates() {
         try {
-            location.start(INTERVAL_MS) { p -> channel?.trySend(p) }
+            location.start(if (paused) PAUSE_INTERVAL_MS else INTERVAL_MS) { p -> channel?.trySend(p) }
         } catch (_: SecurityException) {
             stopTracking()
         }
@@ -156,6 +220,14 @@ class TrackingService : Service() {
 
     private suspend fun handle(p: TrackPoint) {
         TrackingState.update { it.copy(lastFix = p, lastFixAt = System.currentTimeMillis()) }
+        // ripartenza dopo la baita: ci si è allontanati, quindi la pausa è finita anche senza toccare nulla
+        val anchor = pauseAnchor
+        if (paused && anchor != null && (p.accuracy ?: 0f) <= MAX_ACCURACY_M) {
+            val climb = if (anchor.altitude != null && p.altitude != null) kotlin.math.abs(p.altitude - anchor.altitude) else 0.0
+            if (SkiAnalyzer.distance(anchor, p) > RESUME_DISTANCE_M || climb > RESUME_CLIMB_M) {
+                withContext(Dispatchers.Main) { setPaused(false) }
+            }
+        }
         if ((p.accuracy ?: 0f) > MAX_ACCURACY_M) return
         // posizione rimasta in memoria dal GPS, non attuale
         if (System.currentTimeMillis() - p.time > STALE_FIX_MS) return
@@ -174,7 +246,9 @@ class TrackingService : Service() {
             val stats = SkiAnalyzer.analyze(points)
             val track = points.toList()
             TrackingState.update { it.copy(stats = stats, track = track, pointCount = points.size) }
-            getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(stats))
+            lastStats = stats
+            activity = SkiAnalyzer.currentActivity(points)
+            notifyState()
         } else {
             TrackingState.update { it.copy(pointCount = points.size) }
         }
@@ -187,13 +261,16 @@ class TrackingService : Service() {
             return
         }
         running = false
+        paused = false
+        pauseAnchor = null
         scope.launch {
             beginJob?.join()
+            ticker?.cancel()
             withContext(Dispatchers.Main) { location.stop() }
             channel?.close()
             channel = null
             consumer?.join()
-            if (sessionId != 0L) TrackingState.finished(FinishedDay(repo.finishSession(sessionId)))
+            if (sessionId != 0L) TrackingState.finished(repo.finishSession(sessionId))
             sessionId = 0L
             points.clear()
             TrackingState.set(LiveState())
@@ -210,29 +287,57 @@ class TrackingService : Service() {
         super.onDestroy()
     }
 
+    @Volatile private var activity: Activity? = null
+
+    private fun notifyState() {
+        if (!running) return
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(lastStats))
+    }
+
+    /**
+     * La notifica è l'occhiata vera coi guanti: si legge dalla schermata di blocco senza sbloccare.
+     * Titolo = cosa sto facendo (o pausa, o GPS perso), testo = la giornata. Unica azione: Pausa/Riprendi;
+     * lo Stop si fa dall'app, con la conferma, perché qui basterebbe un tocco per sbaglio.
+     */
     private fun buildNotification(stats: SessionStats?): Notification {
+        val state = TrackingState.state.value
+        val now = System.currentTimeMillis()
         val open = PendingIntent.getActivity(
             this, 0,
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val stop = PendingIntent.getService(
+        val toggle = PendingIntent.getService(
             this, 1,
-            Intent(this, TrackingService::class.java).setAction(ACTION_STOP),
+            Intent(this, TrackingService::class.java).setAction(if (paused) ACTION_RESUME else ACTION_PAUSE),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val gpsLost = state.lastFixAt > 0 && now - state.lastFixAt > GPS_LOST_MS && !paused
+        val title = when {
+            paused -> getString(R.string.paused_for, Format.elapsed(now - state.pausedSince))
+            state.lastFix == null -> getString(R.string.notification_waiting)
+            gpsLost -> getString(R.string.gps_lost)
+            activity == Activity.LIFT -> getString(R.string.activity_lift)
+            activity == Activity.RUN -> getString(R.string.activity_run)
+            activity == Activity.STOPPED -> getString(R.string.activity_stopped)
+            else -> getString(R.string.notification_title)
+        }
         val text = if (stats == null) {
-            getString(R.string.notification_waiting)
+            getString(R.string.notification_title)
         } else {
-            resources.getQuantityString(R.plurals.runs_count, stats.runCount, stats.runCount) +
-                " · ${Format.meters(stats.verticalDrop)} · ${getString(R.string.top_speed_short, Format.speed(stats.maxSpeed))}"
+            getString(
+                R.string.notification_day,
+                resources.getQuantityString(R.plurals.runs_count, stats.runCount, stats.runCount),
+                Format.meters(stats.verticalDrop),
+            )
         }
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_snowpaw)
-            .setContentTitle(getString(R.string.notification_title))
+            .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(open)
-            .addAction(0, getString(R.string.stop), stop)
+            .addAction(0, getString(if (paused) R.string.resume else R.string.pause), toggle)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
