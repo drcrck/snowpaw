@@ -225,4 +225,14 @@ class SkiAnalyzerTest {
 
         assertEquals(null, SkiAnalyzer.liveRun(emptyList(), SessionStats.EMPTY))
     }
+
+    @Test
+    fun `a GPS that reports zero speed while moving does not hide the top speed`() {
+        // risalita e discesa a 12 m/s, ma il telefono dichiara sempre velocità 0
+        val points = TrackBuilder().leg(300, 3.0, +200.0).leg(90, 12.0, -180.0).points.map { it.copy(speed = 0f) }
+        val stats = SkiAnalyzer.analyze(points)
+        assertEquals(1, stats.runCount)
+        assertEquals(12.0, stats.maxSpeed, 2.0)
+        assertEquals(12.0, SkiAnalyzer.liveRun(points, stats)!!.maxSpeed, 2.0)
+    }
 }

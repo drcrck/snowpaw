@@ -29,6 +29,8 @@ data class LiveRun(
     val vertical: Double,
     val durationMs: Long,
     val speedNow: Double,
+    /** Velocità massima della discesa finora (m/s), mediana su 3 punti come per le discese concluse. */
+    val maxSpeed: Double = 0.0,
     /** L'analisi l'ha già registrata come ultima discesa: allora l'"ultima" conclusa è la precedente. */
     val countedAsLastRun: Boolean = false,
 )
@@ -101,6 +103,8 @@ object SkiAnalyzer {
     private const val VERTICAL_RATE_MS = 0.35
     /** In piano, sopra questa velocità (m/s) si sta sciando, non camminando. */
     private const val FLAT_SKI_SPEED_MS = 2.5
+    /** Sopra questa velocità (m/s) calcolata, uno 0 dichiarato dal GPS non è credibile. */
+    private const val ZERO_SPEED_DOUBT_MS = 3.0
     /** Un segmento che finisce entro questi punti dalla fine è ancora in corso. */
     private const val LIVE_TAIL_POINTS = 6
 
@@ -403,8 +407,18 @@ object SkiAnalyzer {
     private fun pointSpeed(points: List<TrackPoint>, i: Int): Double {
         val p = points[i]
         val measured = p.speed?.toDouble()
-        if (measured != null && measured <= MAX_PLAUSIBLE_SPEED_MS) return measured
+        val moved = movedSpeed(points, i)
+        // alcuni GPS dichiarano 0 anche in movimento: se la posizione si è spostata chiaramente, vale lo spostamento
+        if (measured != null && measured <= MAX_PLAUSIBLE_SPEED_MS && !(measured == 0.0 && moved > ZERO_SPEED_DOUBT_MS)) {
+            return measured
+        }
+        return moved
+    }
+
+    /** Velocità ricavata dallo spostamento rispetto al punto precedente (0 se non plausibile). */
+    private fun movedSpeed(points: List<TrackPoint>, i: Int): Double {
         if (i == 0) return 0.0
+        val p = points[i]
         val prev = points[i - 1]
         val dt = (p.time - prev.time) / 1000.0
         if (dt <= 0 || dt * 1000 > MAX_GAP_MS) return 0.0
@@ -456,14 +470,20 @@ object SkiAnalyzer {
             else -> last.endIndex
         }.coerceIn(0, points.size - 2)
         val window = points.subList(from, points.size)
-        val top = window.filter { it.altitude != null }.maxByOrNull { it.altitude!! } ?: return null
+        val topIndex = window.indices.filter { window[it].altitude != null }.maxByOrNull { window[it].altitude!! } ?: return null
+        val top = window[topIndex]
         val now = points.last()
         val vertical = (top.altitude!! - (now.altitude ?: return null)).coerceAtLeast(0.0)
         // velocità del telefono se c'è, altrimenti dagli spostamenti degli ultimi ~10 s
         val prev = points[(points.size - 6).coerceAtLeast(from)]
         val moved = if (now.time > prev.time) distance(prev, now) / ((now.time - prev.time) / 1000.0) else 0.0
         val speed = now.speed?.toDouble()?.takeIf { it > 0.0 } ?: moved
-        return LiveRun(vertical, (now.time - top.time).coerceAtLeast(0L), speed, countedAsLastRun = ongoing)
+        val speeds = (topIndex until window.size).map { pointSpeed(window, it) }
+        val maxSpeed = speeds.indices.maxOfOrNull { i ->
+            val a = speeds[maxOf(0, i - 1)]; val b = speeds[i]; val c = speeds[minOf(speeds.size - 1, i + 1)]
+            maxOf(minOf(a, b), minOf(maxOf(a, b), c))
+        } ?: 0.0
+        return LiveRun(vertical, (now.time - top.time).coerceAtLeast(0L), speed, maxSpeed, countedAsLastRun = ongoing)
     }
 
     fun distance(a: TrackPoint, b: TrackPoint): Double = distance(a.lat, a.lon, b.lat, b.lon)

@@ -20,6 +20,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import io.github.drcrck.snowpaw.analysis.LiveRun
 import io.github.drcrck.snowpaw.analysis.SessionStats
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.heightIn
@@ -55,7 +63,9 @@ import androidx.compose.material.icons.filled.LocationSearching
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Accessibility
+import androidx.compose.material.icons.filled.PersonPinCircle
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Info
@@ -388,6 +398,9 @@ fun SessionRow(s: SessionEntity, onClick: () -> Unit) {
 // ---------------------------------------------------------------------------------------------
 // Durante la registrazione: in alto la mappa, sotto la risposta all'occhiata in seggiovia
 
+private const val PREF_PANEL_EXPANDED = "panel_expanded"
+private const val PREF_PANEL_DAY = "panel_expanded_day"
+
 /** Dopo quanto tempo in attesa del primo fix si suggerisce di uscire all'aperto. */
 private const val OUTDOORS_TIP_MS = 30_000L
 
@@ -407,7 +420,10 @@ private fun RecordingView(live: LiveState, onStop: () -> Unit, modifier: Modifie
 
     // pannello espanso o compatto: si ricorda l'ultima scelta anche alla prossima occhiata
     val prefs = remember { context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE) }
-    var expanded by rememberSaveable { mutableStateOf(prefs.getBoolean("panel_expanded", false)) }
+    // ogni nuova giornata riparte compatta: la prima occhiata del mattino non è il muro di numeri
+    var expanded by rememberSaveable(live.startTime) {
+        mutableStateOf(prefs.getLong(PREF_PANEL_DAY, 0L) == live.startTime && prefs.getBoolean(PREF_PANEL_EXPANDED, false))
+    }
     val mapShare by animateFloatAsState(if (expanded) MAP_SHARE_EXPANDED else MAP_SHARE_COMPACT, label = "map")
 
     Column(modifier) {
@@ -465,7 +481,7 @@ private fun RecordingView(live: LiveState, onStop: () -> Unit, modifier: Modifie
             expanded = expanded,
             onExpandedChange = {
                 expanded = it
-                prefs.edit().putBoolean("panel_expanded", it).apply()
+                prefs.edit().putBoolean(PREF_PANEL_EXPANDED, it).putLong(PREF_PANEL_DAY, live.startTime).apply()
             },
             onPause = { TrackingService.pause(context) },
             onResume = { TrackingService.resume(context) },
@@ -534,8 +550,8 @@ private const val MAP_SHARE_EXPANDED = 0.26f
 private const val DRAG_THRESHOLD_DP = 40
 
 /**
- * Pannello in basso a due posizioni, come le schede di Maps: si tira su (o si tocca la linguetta)
- * per vedere tutte le statistiche, giù per tornare alla mappa grande. Pausa e Stop restano sempre lì.
+ * Pannello in basso a due posizioni, come le schede di Maps: si tocca la riga in alto (o la si trascina)
+ * per vedere più numeri, e si tira giù per tornare alla mappa grande. Pausa e Stop restano sempre lì.
  */
 @Composable
 private fun LivePanel(
@@ -553,52 +569,81 @@ private fun LivePanel(
     val stats = live.stats
     val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current
+    val threshold = with(density) { DRAG_THRESHOLD_DP.dp.toPx() }
     // la discesa in corso conta solo mentre si scende
     val liveRun = remember(live.track, activity) {
         if (activity == Activity.RUN && !live.paused) SkiAnalyzer.liveRun(live.track, stats) else null
     }
+    val scroll = rememberScrollState()
+    // tirando giù quando i numeri sono già all'inizio, il pannello si chiude (invece di non fare nulla)
+    val pullToCollapse = remember(expanded) {
+        object : NestedScrollConnection {
+            var pulled = 0f
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (expanded && source == NestedScrollSource.UserInput && available.y > 0) {
+                    pulled += available.y
+                    if (pulled > threshold) { pulled = 0f; onExpandedChange(false) }
+                }
+                return Offset.Zero
+            }
+            override suspend fun onPreFling(available: Velocity): Velocity { pulled = 0f; return Velocity.Zero }
+        }
+    }
     Surface(color = colors.surface, contentColor = colors.onSurface, shadowElevation = 8.dp, modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxSize().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
-            // linguetta + riga di stato: si trascinano su e giù
+        Column(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 16.dp)) {
+            // tutta la riga in alto è il comando: grande, si tocca anche coi guanti, e si può trascinare
             var drag by remember { mutableFloatStateOf(0f) }
+            val toggleLabel = stringResource(if (expanded) R.string.show_less else R.string.show_more)
             Column(
-                Modifier.fillMaxWidth().pointerInput(expanded) {
-                    detectVerticalDragGestures(
-                        onDragStart = { drag = 0f },
-                        onDragEnd = {
-                            val threshold = with(density) { DRAG_THRESHOLD_DP.dp.toPx() }
-                            if (drag < -threshold) onExpandedChange(true)
-                            else if (drag > threshold) onExpandedChange(false)
-                        },
-                    ) { _, dy -> drag += dy }
-                },
+                Modifier.fillMaxWidth()
+                    .pointerInput(expanded) {
+                        detectVerticalDragGestures(
+                            onDragStart = { drag = 0f },
+                            onDragEnd = {
+                                if (drag < -threshold) onExpandedChange(true)
+                                else if (drag > threshold) onExpandedChange(false)
+                            },
+                        ) { _, dy -> drag += dy }
+                    }
+                    .clickable(onClickLabel = toggleLabel, role = Role.Button) { onExpandedChange(!expanded) }
+                    .padding(start = 20.dp, end = 12.dp, bottom = 4.dp),
             ) {
-                val handleDesc = stringResource(if (expanded) R.string.show_less else R.string.show_more)
-                Box(
-                    Modifier.fillMaxWidth().height(28.dp)
-                        .clickable(onClickLabel = handleDesc) { onExpandedChange(!expanded) }
-                        .semantics { contentDescription = handleDesc },
-                    contentAlignment = Alignment.Center,
-                ) {
+                Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(width = 40.dp, height = 5.dp).background(colors.outline, RoundedCornerShape(50)))
                 }
-                ActivityRow(live, activity, gpsLost, now)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ActivityRow(live, activity, gpsLost, now, Modifier.weight(1f))
+                    Icon(
+                        if (expanded) Icons.Filled.ExpandMore else Icons.Filled.ExpandLess, null,
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp).size(32.dp),
+                    )
+                }
             }
-            Spacer(Modifier.height(12.dp))
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                when {
-                    live.paused ->
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.weight(1f)) {
+                Column(
+                    Modifier.fillMaxSize().nestedScroll(pullToCollapse).verticalScroll(scroll)
+                        .padding(horizontal = 20.dp).padding(bottom = 12.dp),
+                ) {
+                    if (live.paused) {
                         Text(stringResource(R.string.paused_hint), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
-                    expanded -> FullStats(live, liveRun)
-                    else -> CompactStats(stats, liveRun)
+                        Spacer(Modifier.height(16.dp))
+                    } else {
+                        HeroBlock(stats, liveRun)
+                        Spacer(Modifier.height(16.dp))
+                    }
+                    if (expanded) MoreStats(stats, liveRun) else TodayRow(stats)
                 }
-                if (live.paused && expanded) {
-                    Spacer(Modifier.height(16.dp))
-                    FullStats(live, null)
+                // c'è altro sotto: una sfumatura lo dice, invece di tagliare l'ultima riga di netto
+                if (scroll.canScrollForward) {
+                    Box(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(32.dp)
+                            .background(Brush.verticalGradient(listOf(Color.Transparent, colors.surface))),
+                    )
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledTonalButton(
                     onClick = if (live.paused) onResume else onPause,
                     modifier = Modifier.weight(1f).height(64.dp),
@@ -607,9 +652,10 @@ private fun LivePanel(
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(if (live.paused) R.string.resume else R.string.pause), style = MaterialTheme.typography.titleMedium)
                 }
+                // finire la giornata non è un pericolo: Stop scuro e deciso, il rosso è solo per "Ferma e scarta"
                 Button(
                     onClick = onStop,
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.inverseSurface, contentColor = colors.inverseOnSurface),
                     modifier = Modifier.weight(1f).height(64.dp),
                 ) {
                     Icon(Icons.Filled.Stop, null)
@@ -623,11 +669,13 @@ private fun LivePanel(
 
 /** Cosa sto facendo, e da quanto si registra (in pausa un solo orologio: quello della pausa). */
 @Composable
-private fun ActivityRow(live: LiveState, activity: Activity?, gpsLost: Boolean, now: Long) {
+private fun ActivityRow(live: LiveState, activity: Activity?, gpsLost: Boolean, now: Long, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         val (icon, label) = if (live.paused) {
-            Icons.Filled.Pause to stringResource(R.string.paused_for, Format.elapsed(now - live.pausedSince))
+            val pausedMs = now - live.pausedSince
+            Icons.Filled.Pause to if (pausedMs < 60_000) stringResource(R.string.just_paused)
+            else stringResource(R.string.paused_for, Format.elapsed(pausedMs))
         } else {
             activityLabel(activity, gpsLost = gpsLost)
         }
@@ -653,9 +701,9 @@ private fun ActivityRow(live: LiveState, activity: Activity?, gpsLost: Boolean, 
     }
 }
 
-/** Pannello compatto: la discesa in corso (o l'ultima) in grande, la giornata in una riga. */
+/** I due numeri grandi, uguali in compatto ed espanso: la discesa in corso, o l'ultima conclusa. */
 @Composable
-private fun CompactStats(stats: SessionStats, liveRun: LiveRun?) {
+private fun HeroBlock(stats: SessionStats, liveRun: LiveRun?) {
     val colors = MaterialTheme.colorScheme
     val last = lastFinishedRun(stats, liveRun)
     when {
@@ -663,7 +711,7 @@ private fun CompactStats(stats: SessionStats, liveRun: LiveRun?) {
             Text(stringResource(R.string.this_run), style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant)
             Row {
                 HeroStat(stringResource(R.string.run_vertical_so_far), Format.meters(liveRun.vertical), Modifier.weight(1f))
-                HeroStat(stringResource(R.string.run_speed_now), Format.speed(liveRun.speedNow), Modifier.weight(1f))
+                HeroStat(stringResource(R.string.last_run_top), Format.speed(liveRun.maxSpeed), Modifier.weight(1f))
             }
         }
         last != null -> {
@@ -675,68 +723,65 @@ private fun CompactStats(stats: SessionStats, liveRun: LiveRun?) {
         }
         else -> Text(stringResource(R.string.no_runs_yet), style = MaterialTheme.typography.titleLarge)
     }
-    Spacer(Modifier.height(8.dp))
-    TodayLine(stats)
 }
 
 /** L'ultima discesa conclusa: se quella in corso è già stata contata, è la precedente. */
 private fun lastFinishedRun(stats: SessionStats, liveRun: LiveRun?) =
     if (liveRun?.countedAsLastRun == true) stats.runs.getOrNull(stats.runs.size - 2) else stats.runs.lastOrNull()
 
+/** La giornata in tre numeri, ciascuno con la sua etichetta: il tabellone dell'occhiata. */
 @Composable
-private fun TodayLine(stats: SessionStats) {
-    // la giornata è il tabellone: colore pieno, si legge anche col riverbero
-    Text(
-        stringResource(
-            R.string.today_summary,
-            pluralStringResource(R.plurals.runs_count, stats.runCount, stats.runCount),
-            Format.meters(stats.verticalDrop),
-            Format.distance(stats.skiDistance),
-        ),
-        style = MaterialTheme.typography.titleMedium,
-    )
-}
-
-/** Pannello espanso: discesa in corso, ultima discesa e giornata, ciascuna col suo titolo. */
-@Composable
-private fun FullStats(live: LiveState, liveRun: LiveRun?) {
-    val stats = live.stats
-    if (liveRun != null) {
-        StatSection(
-            stringResource(R.string.this_run),
-            listOf(
-                stringResource(R.string.run_speed_now) to Format.speed(liveRun.speedNow),
-                stringResource(R.string.run_vertical_so_far) to Format.meters(liveRun.vertical),
-                stringResource(R.string.run_time) to Format.duration(liveRun.durationMs),
-            ),
-        )
-    }
-    lastFinishedRun(stats, liveRun)?.let { last ->
-        StatSection(
-            stringResource(R.string.last_run),
-            listOf(
-                stringResource(R.string.last_run_vertical) to Format.meters(last.vertical),
-                stringResource(R.string.last_run_top) to Format.speed(last.maxSpeed),
-                stringResource(R.string.stat_avg_speed) to Format.speed(last.avgSpeed),
-                stringResource(R.string.stat_run_length) to Format.distance(last.distance),
-                stringResource(R.string.run_time) to Format.duration(last.durationMs),
-            ),
-        )
-    }
+private fun TodayRow(stats: SessionStats) {
     StatSection(
         stringResource(R.string.today),
         listOf(
             stringResource(R.string.stat_runs) to stats.runCount.toString(),
             stringResource(R.string.stat_vertical) to Format.meters(stats.verticalDrop),
-            stringResource(R.string.stat_ski_distance) to Format.distance(stats.skiDistance),
-            stringResource(R.string.stat_top_speed) to Format.speed(stats.maxSpeed),
-            stringResource(R.string.stat_ski_time) to Format.duration(stats.skiTimeMs),
-            stringResource(R.string.stat_lifts) to stats.lifts.size.toString(),
-            stringResource(R.string.stat_on_lifts) to Format.duration(stats.liftTimeMs),
-            stringResource(R.string.stat_in_queue) to Format.duration(stats.waitTimeMs),
-            stringResource(R.string.stat_altitude) to Format.meters(live.lastFix?.altitude),
-            stringResource(R.string.stat_max_altitude) to Format.meters(stats.maxAltitude),
+            stringResource(R.string.stat_skied) to Format.distance(stats.skiDistance),
         ),
+    )
+}
+
+/** Pannello espanso: i dettagli della discesa e una giornata di sei numeri. Il resto è per la sera. */
+@Composable
+private fun MoreStats(stats: SessionStats, liveRun: LiveRun?) {
+    if (liveRun != null) {
+        // continua "Questa discesa" dei numeri grandi qui sopra: stesso titolo, non ripetuto
+        StatGrid(
+            listOf(
+                stringResource(R.string.run_speed_now) to Format.speed(liveRun.speedNow),
+                stringResource(R.string.run_time) to Format.duration(liveRun.durationMs),
+            ),
+            columns = 3,
+        )
+        Spacer(Modifier.height(20.dp))
+    }
+    lastFinishedRun(stats, liveRun)?.let { last ->
+        StatSection(
+            stringResource(R.string.last_run),
+            buildList {
+                // con la discesa in corso in grande, l'ultima va descritta tutta; altrimenti i due numeri sono già sopra
+                if (liveRun != null) {
+                    add(stringResource(R.string.last_run_vertical) to Format.meters(last.vertical))
+                    add(stringResource(R.string.last_run_top) to Format.speed(last.maxSpeed))
+                }
+                add(stringResource(R.string.stat_avg_speed) to Format.speed(last.avgSpeed))
+                add(stringResource(R.string.stat_run_length) to Format.distance(last.distance))
+                add(stringResource(R.string.run_time) to Format.duration(last.durationMs))
+            },
+        )
+    }
+    StatSection(
+        stringResource(R.string.today),
+        buildList {
+            add(stringResource(R.string.stat_runs) to stats.runCount.toString())
+            add(stringResource(R.string.stat_vertical) to Format.meters(stats.verticalDrop))
+            add(stringResource(R.string.stat_skied) to Format.distance(stats.skiDistance))
+            add(stringResource(R.string.stat_top_speed) to Format.speed(stats.maxSpeed))
+            add(stringResource(R.string.stat_ski_time) to Format.elapsed(stats.skiTimeMs))
+            add(stringResource(R.string.stat_on_lifts) to Format.elapsed(stats.liftTimeMs))
+            if (stats.waitTimeMs >= 60_000) add(stringResource(R.string.stat_in_queue) to Format.elapsed(stats.waitTimeMs))
+        },
     )
 }
 
@@ -759,7 +804,7 @@ private fun activityLabel(activity: Activity?, gpsLost: Boolean): Pair<ImageVect
     activity == Activity.LIFT -> Icons.AutoMirrored.Filled.TrendingUp to stringResource(R.string.activity_lift)
     activity == Activity.RUN -> Icons.Filled.DownhillSkiing to stringResource(R.string.activity_run)
     // non ⏸: quello è la pausa scelta da chi scia
-    activity == Activity.STOPPED -> Icons.Filled.Accessibility to stringResource(R.string.activity_stopped)
+    activity == Activity.STOPPED -> Icons.Filled.PersonPinCircle to stringResource(R.string.activity_stopped)
     // posizioni ci sono, ma troppo poche per capire cosa stia facendo
     else -> Icons.Filled.MyLocation to stringResource(R.string.activity_starting)
 }
@@ -833,8 +878,7 @@ private fun DaySavedDialog(day: FinishResult, onOpen: (Long) -> Unit, onDone: ()
             color = colors.onSurfaceVariant,
         )
         Text(
-            s.resort?.let { stringResource(R.string.recording_with_place, s.name ?: Format.day(s.startTime), it) }
-                ?: (s.name ?: Format.day(s.startTime)),
+            s.resort ?: s.name ?: Format.day(s.startTime),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,
         )

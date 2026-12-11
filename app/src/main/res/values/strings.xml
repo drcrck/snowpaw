@@ -162,7 +162,7 @@
     <string name="last_run_vertical">Vertical</string>
     <string name="last_run_top">Top speed</string>
     <string name="no_runs_yet">Your first run will show up here</string>
-    <string name="today_summary">Today: %1$s · %2$s vertical · %3$s</string>
+    <string name="today_summary">Today: %1$s · %2$s vertical · %3$s skied</string>
     <string name="gps_outdoors_tip">Still searching? Step outside with a clear view of the sky.</string>
     <string name="stop_text_discard_short">This recording is under 5 minutes and has no runs, so it will not be kept.</string>
     <string name="stop_text_discard_nogps">Snowpaw has not had a GPS position yet, so there is nothing to keep.</string>
@@ -182,4 +182,6 @@
     <string name="stat_avg_speed">Average speed</string>
     <string name="stat_run_length">Length</string>
     <string name="today">Today</string>
+    <string name="stat_skied">Skied</string>
+    <string name="just_paused">Just paused</string>
 </resources>
