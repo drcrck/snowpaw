@@ -13,13 +13,13 @@ val keystore = Properties().apply {
 }
 
 android {
-    namespace = "io.github.drcrck.slope"
+    namespace = "io.github.drcrck.snowpaw"
     compileSdk {
         version = release(36)
     }
 
     defaultConfig {
-        applicationId = "io.github.drcrck.slope"
+        applicationId = "io.github.drcrck.snowpaw"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

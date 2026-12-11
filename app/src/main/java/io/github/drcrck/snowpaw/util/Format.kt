@@ -1,4 +1,4 @@
-package io.github.drcrck.slope.util
+package io.github.drcrck.snowpaw.util
 
 import java.text.NumberFormat
 import java.time.Instant

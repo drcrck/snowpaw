@@ -1,4 +1,4 @@
-package io.github.drcrck.slope.analysis
+package io.github.drcrck.snowpaw.analysis
 
 import kotlin.math.abs
 import kotlin.math.asin

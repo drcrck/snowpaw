@@ -1,4 +1,4 @@
-<h1 align="center">Slope</h1>
+<h1 align="center">Snowpaw</h1>
 
 <p align="center">
   <b>An open source ski tracker for Android.</b><br>
@@ -47,7 +47,7 @@ Top speed is the highest 3-point median, so a single GPS spike doesn't count.
 |---|---|
 | `analysis/` | `SkiAnalyzer`: runs, lifts and day statistics |
 | `tracking/` | `TrackingService` (foreground, `location` type) and the live state shared with the UI |
-| `data/` | Room database (`sessions`, `points`) and `SlopeRepository`, the single access point to the data |
+| `data/` | Room database (`sessions`, `points`) and `SnowpawRepository`, the single access point to the data |
 | `export/` | GPX 1.1 writer |
 | `ui/` | Jetpack Compose screens: home, day detail, map (osmdroid) |
 
@@ -68,7 +68,7 @@ Requires JDK 17+ and the Android SDK (compileSdk 36).
 To test the backup right away:
 
 ```
-adb shell bmgr backupnow io.github.drcrck.slope
+adb shell bmgr backupnow io.github.drcrck.snowpaw
 ```
 
 ## Roadmap

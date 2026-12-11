@@ -1,4 +1,4 @@
-package io.github.drcrck.slope
+package io.github.drcrck.snowpaw
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -11,21 +11,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.drcrck.slope.ui.DetailScreen
-import io.github.drcrck.slope.ui.HomeScreen
-import io.github.drcrck.slope.ui.MainViewModel
-import io.github.drcrck.slope.ui.SlopeTheme
+import io.github.drcrck.snowpaw.ui.DetailScreen
+import io.github.drcrck.snowpaw.ui.HomeScreen
+import io.github.drcrck.snowpaw.ui.MainViewModel
+import io.github.drcrck.snowpaw.ui.SnowpawTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { SlopeTheme { SlopeNavigation() } }
+        setContent { SnowpawTheme { SnowpawNavigation() } }
     }
 }
 
 @Composable
-private fun SlopeNavigation(vm: MainViewModel = viewModel()) {
+private fun SnowpawNavigation(vm: MainViewModel = viewModel()) {
     var openSession by rememberSaveable { mutableStateOf<Long?>(null) }
     val id = openSession
     if (id == null) {

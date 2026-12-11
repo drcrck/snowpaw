@@ -1,4 +1,4 @@
-package io.github.drcrck.slope.ui
+package io.github.drcrck.snowpaw.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +34,7 @@ private val Dark = darkColorScheme(
 )
 
 @Composable
-fun SlopeTheme(content: @Composable () -> Unit) {
+fun SnowpawTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
 }
 

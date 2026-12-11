@@ -1,4 +1,4 @@
-package io.github.drcrck.slope.data
+package io.github.drcrck.snowpaw.data
 
 import androidx.room.Dao
 import androidx.room.Insert

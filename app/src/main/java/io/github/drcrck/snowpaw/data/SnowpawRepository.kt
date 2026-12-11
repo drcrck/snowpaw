@@ -1,9 +1,9 @@
-package io.github.drcrck.slope.data
+package io.github.drcrck.snowpaw.data
 
 import android.content.Context
-import io.github.drcrck.slope.analysis.SessionStats
-import io.github.drcrck.slope.analysis.SkiAnalyzer
-import io.github.drcrck.slope.analysis.TrackPoint
+import io.github.drcrck.snowpaw.analysis.SessionStats
+import io.github.drcrck.snowpaw.analysis.SkiAnalyzer
+import io.github.drcrck.snowpaw.analysis.TrackPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
  * Unico punto di accesso ai dati. Oggi salva solo in locale (e Android ne fa il backup su Google);
  * quando arriverà l'account cloud, la sincronizzazione si aggancerà qui.
  */
-class SlopeRepository private constructor(private val dao: SessionDao) {
+class SnowpawRepository private constructor(private val dao: SessionDao) {
 
     fun observeSessions(): Flow<List<SessionEntity>> = dao.observeFinished()
 
@@ -71,10 +71,10 @@ class SlopeRepository private constructor(private val dao: SessionDao) {
 
     companion object {
         @Volatile
-        private var instance: SlopeRepository? = null
+        private var instance: SnowpawRepository? = null
 
-        fun get(context: Context): SlopeRepository = instance ?: synchronized(this) {
-            instance ?: SlopeRepository(AppDatabase.get(context).sessionDao()).also { instance = it }
+        fun get(context: Context): SnowpawRepository = instance ?: synchronized(this) {
+            instance ?: SnowpawRepository(AppDatabase.get(context).sessionDao()).also { instance = it }
         }
     }
 }

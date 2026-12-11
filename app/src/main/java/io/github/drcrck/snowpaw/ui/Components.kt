@@ -1,4 +1,4 @@
-package io.github.drcrck.slope.ui
+package io.github.drcrck.snowpaw.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

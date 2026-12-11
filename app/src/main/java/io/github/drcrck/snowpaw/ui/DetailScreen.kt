@@ -1,4 +1,4 @@
-package io.github.drcrck.slope.ui
+package io.github.drcrck.snowpaw.ui
 
 import android.content.Context
 import android.content.Intent
@@ -51,9 +51,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
-import io.github.drcrck.slope.analysis.Segment
-import io.github.drcrck.slope.analysis.SegmentType
-import io.github.drcrck.slope.util.Format
+import io.github.drcrck.snowpaw.analysis.Segment
+import io.github.drcrck.snowpaw.analysis.SegmentType
+import io.github.drcrck.snowpaw.util.Format
 import kotlinx.coroutines.launch
 import java.io.File
 

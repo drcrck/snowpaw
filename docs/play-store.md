@@ -7,13 +7,13 @@ Play Console.
 
 | Cosa | Dove |
 |---|---|
-| Bundle firmato con la chiave di caricamento | `release/slope-<versione>-beta.aab` (non su git) |
-| Chiave di caricamento | `keystore/slope-upload.jks` + password in `keystore.properties` (non su git: **fanne una copia di sicurezza**, senza non potrai pubblicare aggiornamenti finché Google non la reimposta) |
+| Bundle firmato con la chiave di caricamento | `release/snowpaw-<versione>-beta.aab` (non su git) |
+| Chiave di caricamento | `keystore/snowpaw-upload.jks` + password in `keystore.properties` (non su git: **fanne una copia di sicurezza**, senza non potrai pubblicare aggiornamenti finché Google non la reimposta) |
 | Icona 512×512 | `fastlane/metadata/android/<lingua>/images/icon.png` |
 | Grafica in evidenza 1024×500 | `fastlane/metadata/android/<lingua>/images/featureGraphic.png` |
 | Screenshot telefono | `fastlane/metadata/android/<lingua>/images/phoneScreenshots/` |
 | Titolo, descrizione breve e completa | `fastlane/metadata/android/<lingua>/*.txt` (it-IT e en-US) |
-| Informativa privacy (URL) | <https://github.com/drcrck/slope/blob/main/PRIVACY.md> |
+| Informativa privacy (URL) | <https://github.com/drcrck/snowpaw/blob/main/PRIVACY.md> |
 
 Gli screenshot usano giornate dimostrative generate (non registrate dal vivo).
 
@@ -28,7 +28,7 @@ Il bundle esce in `app/build/outputs/bundle/release/app-release.aab`. Prima di o
 
 ## Passi nella Play Console
 
-1. **Crea app**: nome "Slope – Tracker per lo sci", lingua predefinita Italiano, App, Gratuita.
+1. **Crea app**: nome "Snowpaw – Tracker per lo sci", lingua predefinita Italiano, App, Gratuita.
 2. **Firma dell'app**: lascia che Google gestisca la chiave di firma (Play App Signing) e carica il bundle
    firmato con la chiave di caricamento.
 3. **Test interno** (il più rapido per provarla tu): Test → Test interno → crea una release, carica l'AAB,

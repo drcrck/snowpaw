@@ -1,4 +1,4 @@
-package io.github.drcrck.slope.ui
+package io.github.drcrck.snowpaw.ui
 
 import android.Manifest
 import android.os.Build
@@ -49,10 +49,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.drcrck.slope.data.SessionEntity
-import io.github.drcrck.slope.tracking.LiveState
-import io.github.drcrck.slope.tracking.TrackingService
-import io.github.drcrck.slope.util.Format
+import io.github.drcrck.snowpaw.data.SessionEntity
+import io.github.drcrck.snowpaw.tracking.LiveState
+import io.github.drcrck.snowpaw.tracking.TrackingService
+import io.github.drcrck.snowpaw.util.Format
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,7 +79,7 @@ fun HomeScreen(vm: MainViewModel, onOpenSession: (Long) -> Unit) {
         else launcher.launch(permissions)
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Slope", fontWeight = FontWeight.Bold) }) }) { pad ->
+    Scaffold(topBar = { TopAppBar(title = { Text("Snowpaw", fontWeight = FontWeight.Bold) }) }) { pad ->
         LazyColumn(
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp,
@@ -101,7 +101,7 @@ fun HomeScreen(vm: MainViewModel, onOpenSession: (Long) -> Unit) {
                 item {
                     Text(
                         "Nessuna giornata registrata. Premi “Inizia” quando sei in pista: " +
-                            "Slope riconosce da solo discese e risalite.",
+                            "Snowpaw riconosce da solo discese e risalite.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -115,7 +115,7 @@ fun HomeScreen(vm: MainViewModel, onOpenSession: (Long) -> Unit) {
             onDismissRequest = { permissionDenied = false },
             confirmButton = { TextButton(onClick = { permissionDenied = false }) { Text("OK") } },
             title = { Text("Serve la posizione") },
-            text = { Text("Per registrare le discese Slope ha bisogno della posizione precisa. Puoi concederla dalle impostazioni dell'app.") },
+            text = { Text("Per registrare le discese Snowpaw ha bisogno della posizione precisa. Puoi concederla dalle impostazioni dell'app.") },
         )
     }
     if (confirmStop) {

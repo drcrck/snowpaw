@@ -1,11 +1,11 @@
-# Privacy Policy – Slope
+# Privacy Policy – Snowpaw
 
 _Last updated: 11 December 2026_
 
-🇮🇹 [Versione italiana più sotto](#informativa-privacy--slope)
+🇮🇹 [Versione italiana più sotto](#informativa-privacy--snowpaw)
 
-Slope ("the app") is an open source ski tracker developed by Diego Rigoni
-(contact: open an issue at <https://github.com/drcrck/slope/issues>).
+Snowpaw ("the app") is an open source ski tracker developed by Diego Rigoni
+(contact: open an issue at <https://github.com/drcrck/snowpaw/issues>).
 
 ## What the app does with data
 
@@ -48,12 +48,12 @@ Changes to this policy are published in this file; the history is visible in the
 
 ---
 
-# Informativa privacy – Slope
+# Informativa privacy – Snowpaw
 
 _Ultimo aggiornamento: 11 dicembre 2026_
 
-Slope ("l'app") è un'app open source per registrare le giornate sugli sci, sviluppata da Diego Rigoni
-(contatto: apri una segnalazione su <https://github.com/drcrck/slope/issues>).
+Snowpaw ("l'app") è un'app open source per registrare le giornate sugli sci, sviluppata da Diego Rigoni
+(contatto: apri una segnalazione su <https://github.com/drcrck/snowpaw/issues>).
 
 ## Cosa fa l'app con i dati
 

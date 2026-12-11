@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Slope"
+rootProject.name = "Snowpaw"
 include(":app")

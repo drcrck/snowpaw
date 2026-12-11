@@ -1,17 +1,17 @@
-package io.github.drcrck.slope.ui
+package io.github.drcrck.snowpaw.ui
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.drcrck.slope.analysis.SessionStats
-import io.github.drcrck.slope.analysis.SkiAnalyzer
-import io.github.drcrck.slope.analysis.TrackPoint
-import io.github.drcrck.slope.data.SessionEntity
-import io.github.drcrck.slope.data.SlopeRepository
-import io.github.drcrck.slope.export.GpxExporter
-import io.github.drcrck.slope.tracking.LiveState
-import io.github.drcrck.slope.tracking.TrackingState
-import io.github.drcrck.slope.util.Format
+import io.github.drcrck.snowpaw.analysis.SessionStats
+import io.github.drcrck.snowpaw.analysis.SkiAnalyzer
+import io.github.drcrck.snowpaw.analysis.TrackPoint
+import io.github.drcrck.snowpaw.data.SessionEntity
+import io.github.drcrck.snowpaw.data.SnowpawRepository
+import io.github.drcrck.snowpaw.export.GpxExporter
+import io.github.drcrck.snowpaw.tracking.LiveState
+import io.github.drcrck.snowpaw.tracking.TrackingState
+import io.github.drcrck.snowpaw.util.Format
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -37,7 +37,7 @@ data class SeasonSummary(
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
-    private val repo = SlopeRepository.get(app)
+    private val repo = SnowpawRepository.get(app)
 
     val live: StateFlow<LiveState> = TrackingState.state
 
@@ -84,11 +84,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val session = repo.session(id) ?: return@withContext null
         val points = repo.points(id)
         if (points.isEmpty()) return@withContext null
-        val name = session.name ?: "Slope – ${Format.day(session.startTime)}"
+        val name = session.name ?: "Snowpaw – ${Format.day(session.startTime)}"
         val stamp = java.time.Instant.ofEpochMilli(session.startTime)
             .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
         val dir = File(getApplication<Application>().cacheDir, "exports")
         dir.listFiles()?.forEach { it.delete() }
-        File(dir, "slope-$stamp.gpx").also { GpxExporter.write(it, name, points) }
+        File(dir, "snowpaw-$stamp.gpx").also { GpxExporter.write(it, name, points) }
     }
 }

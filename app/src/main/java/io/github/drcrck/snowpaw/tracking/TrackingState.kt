@@ -1,7 +1,7 @@
-package io.github.drcrck.slope.tracking
+package io.github.drcrck.snowpaw.tracking
 
-import io.github.drcrck.slope.analysis.SessionStats
-import io.github.drcrck.slope.analysis.TrackPoint
+import io.github.drcrck.snowpaw.analysis.SessionStats
+import io.github.drcrck.snowpaw.analysis.TrackPoint
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

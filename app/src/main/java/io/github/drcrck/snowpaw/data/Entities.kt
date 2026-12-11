@@ -1,10 +1,10 @@
-package io.github.drcrck.slope.data
+package io.github.drcrck.snowpaw.data
 
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import io.github.drcrck.slope.analysis.TrackPoint
+import io.github.drcrck.snowpaw.analysis.TrackPoint
 
 /**
  * Una giornata sugli sci. Le statistiche sono una copia di quelle calcolate da SkiAnalyzer alla fine

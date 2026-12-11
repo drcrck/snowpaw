@@ -1,7 +1,7 @@
-package io.github.drcrck.slope.export
+package io.github.drcrck.snowpaw.export
 
-import io.github.drcrck.slope.analysis.SkiAnalyzer
-import io.github.drcrck.slope.analysis.TrackPoint
+import io.github.drcrck.snowpaw.analysis.SkiAnalyzer
+import io.github.drcrck.snowpaw.analysis.TrackPoint
 import java.io.File
 import java.time.Instant
 import java.util.Locale
@@ -13,7 +13,7 @@ object GpxExporter {
         file.parentFile?.mkdirs()
         file.bufferedWriter().use { w ->
             w.write("""<?xml version="1.0" encoding="UTF-8"?>""")
-            w.write("\n<gpx version=\"1.1\" creator=\"Slope\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
+            w.write("\n<gpx version=\"1.1\" creator=\"Snowpaw\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
             w.write("  <metadata><name>${escape(name)}</name>")
             points.firstOrNull()?.let { w.write("<time>${Instant.ofEpochMilli(it.time)}</time>") }
             w.write("</metadata>\n")

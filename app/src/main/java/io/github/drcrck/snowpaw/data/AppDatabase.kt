@@ -1,4 +1,4 @@
-package io.github.drcrck.slope.data
+package io.github.drcrck.snowpaw.data
 
 import android.content.Context
 import androidx.room.Database
@@ -10,7 +10,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun sessionDao(): SessionDao
 
     companion object {
-        const val NAME = "slope.db"
+        const val NAME = "snowpaw.db"
 
         @Volatile
         private var instance: AppDatabase? = null

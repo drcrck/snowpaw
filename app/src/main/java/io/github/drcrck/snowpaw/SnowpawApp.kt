@@ -1,10 +1,10 @@
-package io.github.drcrck.slope
+package io.github.drcrck.snowpaw
 
 import android.app.Application
 import org.osmdroid.config.Configuration
 import java.io.File
 
-class SlopeApp : Application() {
+class SnowpawApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // osmdroid: user agent obbligatorio per i server OpenStreetMap; cache delle mappe nella cache

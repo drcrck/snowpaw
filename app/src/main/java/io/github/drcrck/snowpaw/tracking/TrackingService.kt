@@ -1,4 +1,4 @@
-package io.github.drcrck.slope.tracking
+package io.github.drcrck.snowpaw.tracking
 
 import android.Manifest
 import android.app.Notification
@@ -23,13 +23,13 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
-import io.github.drcrck.slope.MainActivity
-import io.github.drcrck.slope.R
-import io.github.drcrck.slope.analysis.SessionStats
-import io.github.drcrck.slope.analysis.SkiAnalyzer
-import io.github.drcrck.slope.analysis.TrackPoint
-import io.github.drcrck.slope.data.SlopeRepository
-import io.github.drcrck.slope.util.Format
+import io.github.drcrck.snowpaw.MainActivity
+import io.github.drcrck.snowpaw.R
+import io.github.drcrck.snowpaw.analysis.SessionStats
+import io.github.drcrck.snowpaw.analysis.SkiAnalyzer
+import io.github.drcrck.snowpaw.analysis.TrackPoint
+import io.github.drcrck.snowpaw.data.SnowpawRepository
+import io.github.drcrck.snowpaw.util.Format
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -47,8 +47,8 @@ import kotlinx.coroutines.withContext
 class TrackingService : Service() {
 
     companion object {
-        private const val ACTION_START = "io.github.drcrck.slope.START"
-        private const val ACTION_STOP = "io.github.drcrck.slope.STOP"
+        private const val ACTION_START = "io.github.drcrck.snowpaw.START"
+        private const val ACTION_STOP = "io.github.drcrck.snowpaw.STOP"
         private const val CHANNEL_ID = "tracking"
         private const val NOTIFICATION_ID = 1
 
@@ -77,7 +77,7 @@ class TrackingService : Service() {
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private lateinit var repo: SlopeRepository
+    private lateinit var repo: SnowpawRepository
     private lateinit var fused: FusedLocationProviderClient
 
     private var running = false
@@ -102,10 +102,10 @@ class TrackingService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        repo = SlopeRepository.get(this)
+        repo = SnowpawRepository.get(this)
         fused = LocationServices.getFusedLocationProviderClient(this)
         val channel = NotificationChannel(CHANNEL_ID, "Registrazione", NotificationManager.IMPORTANCE_LOW).apply {
-            description = "Notifica fissa mentre Slope registra la giornata"
+            description = "Notifica fissa mentre Snowpaw registra la giornata"
             setShowBadge(false)
         }
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
@@ -242,8 +242,8 @@ class TrackingService : Service() {
             "${Format.runs(stats.runCount)} · ${Format.meters(stats.verticalDrop)} · max ${Format.speed(stats.maxSpeed)}"
         }
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_slope)
-            .setContentTitle("Slope sta registrando")
+            .setSmallIcon(R.drawable.ic_stat_snowpaw)
+            .setContentTitle("Snowpaw sta registrando")
             .setContentText(text)
             .setContentIntent(open)
             .addAction(0, "Termina", stop)

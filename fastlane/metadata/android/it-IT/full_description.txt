@@ -1,7 +1,7 @@
-Slope registra le tue giornate sugli sci e sullo snowboard. Premi "Inizia", metti il telefono in tasca e scia: a fine giornata trovi ogni discesa e ogni risalita, con la mappa del percorso.
+Snowpaw registra le tue giornate sugli sci e sullo snowboard. Premi "Inizia", metti il telefono in tasca e scia: a fine giornata trovi ogni discesa e ogni risalita, con la mappa del percorso.
 
 ★ DISCESE E RISALITE RICONOSCIUTE DA SOLE
-Slope segue la quota e capisce quando sei sull'impianto e quando scendi. Per ogni discesa vedi orario, durata, distanza, dislivello e velocità massima. Le soste in coda e in cima non vengono conteggiate.
+Snowpaw segue la quota e capisce quando sei sull'impianto e quando scendi. Per ogni discesa vedi orario, durata, distanza, dislivello e velocità massima. Le soste in coda e in cima non vengono conteggiate.
 
 ★ STATISTICHE DELLA GIORNATA E DELLA STAGIONE
 • Numero di discese e dislivello totale
@@ -22,6 +22,6 @@ La registrazione continua in tasca, con una notifica da cui puoi terminarla in q
 • Esporta ogni giornata in GPX per Strava, Google Earth, Komoot e altre app
 
 ★ OPEN SOURCE
-Tutto il codice è pubblico su GitHub: https://github.com/drcrck/slope
+Tutto il codice è pubblico su GitHub: https://github.com/drcrck/snowpaw
 
-Slope è in beta: segnalazioni e suggerimenti sono benvenuti su GitHub.
+Snowpaw è in beta: segnalazioni e suggerimenti sono benvenuti su GitHub.

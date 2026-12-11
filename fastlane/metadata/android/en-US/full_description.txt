@@ -1,9 +1,9 @@
-Slope records your days skiing and snowboarding. Tap "Start", put your phone in your pocket and ski: at the end of the day you'll find every run and every lift, with a map of your day.
+Snowpaw records your days skiing and snowboarding. Tap "Start", put your phone in your pocket and ski: at the end of the day you'll find every run and every lift, with a map of your day.
 
 The app interface is currently in Italian; English is coming.
 
 ★ RUNS AND LIFTS DETECTED AUTOMATICALLY
-Slope follows your altitude and knows when you're on a lift and when you're skiing down. For every run you get time, duration, distance, vertical and top speed. Waiting in the lift queue or at the top doesn't count.
+Snowpaw follows your altitude and knows when you're on a lift and when you're skiing down. For every run you get time, duration, distance, vertical and top speed. Waiting in the lift queue or at the top doesn't count.
 
 ★ DAY AND SEASON STATS
 • Number of runs and total vertical
@@ -24,6 +24,6 @@ Recording continues in your pocket, with a notification to stop it at any time.
 • Export any day as GPX for Strava, Google Earth, Komoot and other apps
 
 ★ OPEN SOURCE
-All the code is public on GitHub: https://github.com/drcrck/slope
+All the code is public on GitHub: https://github.com/drcrck/snowpaw
 
-Slope is in beta: bug reports and ideas are welcome on GitHub.
+Snowpaw is in beta: bug reports and ideas are welcome on GitHub.

@@ -1,4 +1,4 @@
-package io.github.drcrck.slope.ui
+package io.github.drcrck.snowpaw.ui
 
 import android.graphics.DashPathEffect
 import android.graphics.Paint
@@ -15,9 +15,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import io.github.drcrck.slope.analysis.Segment
-import io.github.drcrck.slope.analysis.SegmentType
-import io.github.drcrck.slope.analysis.TrackPoint
+import io.github.drcrck.snowpaw.analysis.Segment
+import io.github.drcrck.snowpaw.analysis.SegmentType
+import io.github.drcrck.snowpaw.analysis.TrackPoint
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint

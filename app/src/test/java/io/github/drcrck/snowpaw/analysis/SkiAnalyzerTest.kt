@@ -1,4 +1,4 @@
-package io.github.drcrck.slope.analysis
+package io.github.drcrck.snowpaw.analysis
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
