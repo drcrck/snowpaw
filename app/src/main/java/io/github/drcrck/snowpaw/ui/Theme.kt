@@ -22,6 +22,18 @@ private val Light = lightColorScheme(
     surface = Color(0xFFF6F9FC),
     surfaceContainer = Color(0xFFEAF0F6),
     surfaceContainerHigh = Color(0xFFE2EAF2),
+    // ruoli lasciati prima ai grigio-viola di Material: ora nella stessa famiglia blu notte,
+    // scuri abbastanza da leggersi al sole sulla neve
+    onBackground = Color(0xFF0E1A24),
+    onSurface = Color(0xFF0E1A24),
+    onSurfaceVariant = Color(0xFF34434F),
+    outline = Color(0xFF66747F),
+    outlineVariant = Color(0xFFC3CDD6),
+    surfaceVariant = Color(0xFFDCE4EB),
+    error = Color(0xFFA3191E),
+    onError = Color.White,
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410004),
 )
 
 private val Dark = darkColorScheme(
@@ -35,6 +47,16 @@ private val Dark = darkColorScheme(
     surface = Color(0xFF0D141B),
     surfaceContainer = Color(0xFF162029),
     surfaceContainerHigh = Color(0xFF1D2933),
+    onBackground = Color(0xFFE4EBF1),
+    onSurface = Color(0xFFE4EBF1),
+    onSurfaceVariant = Color(0xFFC6D2DC),
+    outline = Color(0xFF8D9BA7),
+    outlineVariant = Color(0xFF3A4752),
+    surfaceVariant = Color(0xFF26323C),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF5C0008),
+    errorContainer = Color(0xFF8C1116),
+    onErrorContainer = Color(0xFFFFDAD6),
 )
 
 @Composable
@@ -44,7 +66,11 @@ fun SnowpawTheme(content: @Composable () -> Unit) {
 
 /** Colori dei tratti sulla mappa e nell'elenco. */
 object TrackColors {
-    val run = Color(0xFF1E88E5)
+    /**
+     * Blu notte del marchio: la tua traccia quando la pista non è nota, e la tua posizione.
+     * Mai il blu delle piste facili, che sulla mappa ha già un significato.
+     */
+    val run = Color(0xFF0E3A5C)
     val lift = Color(0xFF78909C)
     val selected = Color(0xFFFF9800)
 

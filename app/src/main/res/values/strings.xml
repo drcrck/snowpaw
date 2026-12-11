@@ -15,12 +15,12 @@
     <string name="days_title">Days</string>
     <string name="no_days">No days recorded yet. Tap “Start” when you are on the slopes: Snowpaw detects runs and lifts by itself.</string>
     <string name="permission_title">Location needed</string>
-    <string name="permission_text">Snowpaw needs your precise location to record your runs. You can allow it in the app settings.</string>
+    <string name="permission_text">Snowpaw needs your precise location to record your runs. Allow it in the app settings, under Permissions → Location.</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="stop_title">Finish the day?</string>
-    <string name="stop_text">Recording will stop and the day will be saved.</string>
-    <string name="keep_going">Keep going</string>
+    <string name="stop_text">Recording stops and the day is saved.</string>
+    <string name="keep_going">Keep recording</string>
     <string name="records">Records</string>
     <string name="about">About</string>
 
@@ -41,7 +41,7 @@
         <item quantity="one">%d run</item>
         <item quantity="other">%d runs</item>
     </plurals>
-    <string name="day_summary">%1$s · %2$s · %3$s · top %4$s</string>
+    <string name="day_summary">%1$s · %2$s vertical · %3$s · top %4$s</string>
     <string name="time_range">%1$s–%2$s</string>
 
     <!-- Giornata -->
@@ -120,7 +120,7 @@
     <string name="notification_title">Snowpaw is recording</string>
     <string name="notification_waiting">Waiting for GPS signal…</string>
     <string name="battery_title">Before you start</string>
-    <string name="battery_text">Some phones stop apps in the background to save battery, even while they record. To be sure Snowpaw records the whole day with the screen off, remove the battery restrictions for Snowpaw.</string>
+    <string name="battery_text">Some phones stop apps with the screen off to save battery. Remove the restriction so Snowpaw records the whole day.</string>
     <string name="battery_hint_xiaomi">In the settings that open: Battery saver → No restrictions. Also turn on Autostart.</string>
     <string name="battery_hint_huawei">In the settings that open: Battery → App launch → Manage manually, and keep all three switches on.</string>
     <string name="battery_hint_samsung">In the settings that open: Battery → Unrestricted.</string>
@@ -130,4 +130,24 @@
     <string name="battery_row">Battery settings</string>
     <string name="battery_row_ok">No restrictions: Snowpaw can record all day.</string>
     <string name="battery_row_restricted">Battery is optimized: the phone might stop the recording. Tap to change.</string>
+    <string name="stop_confirm">Finish the day</string>
+    <string name="gps_good">GPS good</string>
+    <string name="gps_weak">GPS weak</string>
+    <string name="gps_lost">No GPS signal</string>
+    <string name="gps_lost_for">No GPS signal · %1$s</string>
+    <string name="activity_lift">On a lift</string>
+    <string name="activity_run">Skiing</string>
+    <string name="activity_stopped">Stopped</string>
+    <string name="activity_starting">Getting started</string>
+    <string name="live_secondary">Top %1$s · %2$s skied</string>
+    <string name="elapsed_desc">Recording for %1$s</string>
+    <string name="saved_title">Day saved</string>
+    <string name="saved_open">See the day</string>
+    <string name="saved_done">Done</string>
+    <string name="discarded_title">Nothing to save</string>
+    <string name="discarded_text">The recording was shorter than 5 minutes and had no runs, so it was not kept.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="battery_back_hint">Come back here when you are done: recording starts by itself.</string>
+    <string name="season_secondary">%1$s skied · top %2$s</string>
+    <string name="activity_searching">Looking for GPS…</string>
 </resources>

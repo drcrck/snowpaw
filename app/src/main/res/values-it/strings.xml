@@ -13,12 +13,12 @@
     <string name="days_title">Giornate</string>
     <string name="no_days">Nessuna giornata registrata. Premi “Inizia” quando sei in pista: Snowpaw riconosce da solo discese e risalite.</string>
     <string name="permission_title">Serve la posizione</string>
-    <string name="permission_text">Per registrare le discese Snowpaw ha bisogno della posizione precisa. Puoi concederla dalle impostazioni dell\'app.</string>
+    <string name="permission_text">Per registrare le discese Snowpaw ha bisogno della posizione precisa. Concedila dalle impostazioni dell\'app, in Autorizzazioni → Posizione.</string>
     <string name="ok">OK</string>
     <string name="cancel">Annulla</string>
     <string name="stop_title">Terminare la giornata?</string>
-    <string name="stop_text">La registrazione verrà chiusa e salvata.</string>
-    <string name="keep_going">Continua</string>
+    <string name="stop_text">La registrazione si ferma e la giornata viene salvata.</string>
+    <string name="keep_going">Continua a registrare</string>
     <string name="records">Record</string>
     <string name="about">Informazioni</string>
 
@@ -28,7 +28,7 @@
     <string name="stat_vertical">Dislivello</string>
     <string name="stat_ski_distance">Distanza sci</string>
     <string name="stat_total_distance">Distanza totale</string>
-    <string name="stat_top_speed">Vel. max</string>
+    <string name="stat_top_speed">Velocità max</string>
     <string name="stat_altitude">Quota</string>
     <string name="stat_max_altitude">Quota max</string>
     <string name="stat_days">Giornate</string>
@@ -39,7 +39,7 @@
         <item quantity="one">%d discesa</item>
         <item quantity="other">%d discese</item>
     </plurals>
-    <string name="day_summary">%1$s · %2$s · %3$s · max %4$s</string>
+    <string name="day_summary">%1$s · %2$s di dislivello · %3$s · max %4$s</string>
     <string name="time_range">%1$s–%2$s</string>
 
     <!-- Giornata -->
@@ -118,7 +118,7 @@
     <string name="notification_title">Snowpaw sta registrando</string>
     <string name="notification_waiting">In attesa del segnale GPS…</string>
     <string name="battery_title">Prima di partire</string>
-    <string name="battery_text">Alcuni telefoni chiudono le app in background per risparmiare batteria, anche mentre registrano. Per essere sicuro che Snowpaw registri tutta la giornata a schermo spento, togli le restrizioni sulla batteria per Snowpaw.</string>
+    <string name="battery_text">Alcuni telefoni chiudono le app a schermo spento per risparmiare batteria. Togli la restrizione e Snowpaw registrerà tutta la giornata.</string>
     <string name="battery_hint_xiaomi">Nelle impostazioni che si aprono: Risparmio batteria → Nessuna restrizione. Attiva anche Avvio automatico.</string>
     <string name="battery_hint_huawei">Nelle impostazioni che si aprono: Batteria → Avvio app → Gestisci manualmente, e lascia attivi tutti e tre gli interruttori.</string>
     <string name="battery_hint_samsung">Nelle impostazioni che si aprono: Batteria → Senza restrizioni.</string>
@@ -128,4 +128,24 @@
     <string name="battery_row">Impostazioni batteria</string>
     <string name="battery_row_ok">Nessuna restrizione: Snowpaw può registrare tutto il giorno.</string>
     <string name="battery_row_restricted">Batteria ottimizzata: il telefono potrebbe interrompere la registrazione. Tocca per cambiare.</string>
+    <string name="stop_confirm">Termina la giornata</string>
+    <string name="gps_good">GPS buono</string>
+    <string name="gps_weak">GPS debole</string>
+    <string name="gps_lost">Nessun segnale GPS</string>
+    <string name="gps_lost_for">Nessun segnale GPS · %1$s</string>
+    <string name="activity_lift">In risalita</string>
+    <string name="activity_run">In discesa</string>
+    <string name="activity_stopped">Fermo</string>
+    <string name="activity_starting">Si parte</string>
+    <string name="live_secondary">Max %1$s · %2$s sciati</string>
+    <string name="elapsed_desc">In registrazione da %1$s</string>
+    <string name="saved_title">Giornata salvata</string>
+    <string name="saved_open">Vedi la giornata</string>
+    <string name="saved_done">Fatto</string>
+    <string name="discarded_title">Niente da salvare</string>
+    <string name="discarded_text">La registrazione è durata meno di 5 minuti e non ha discese, quindi non è stata tenuta.</string>
+    <string name="open_settings">Apri impostazioni</string>
+    <string name="battery_back_hint">Poi torna qui: la registrazione parte da sola.</string>
+    <string name="season_secondary">%1$s sciati · max %2$s</string>
+    <string name="activity_searching">Cerco il GPS…</string>
 </resources>

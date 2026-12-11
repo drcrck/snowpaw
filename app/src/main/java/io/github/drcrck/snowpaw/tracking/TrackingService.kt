@@ -155,7 +155,7 @@ class TrackingService : Service() {
     }
 
     private suspend fun handle(p: TrackPoint) {
-        TrackingState.update { it.copy(lastFix = p) }
+        TrackingState.update { it.copy(lastFix = p, lastFixAt = System.currentTimeMillis()) }
         if ((p.accuracy ?: 0f) > MAX_ACCURACY_M) return
         // posizione rimasta in memoria dal GPS, non attuale
         if (System.currentTimeMillis() - p.time > STALE_FIX_MS) return
@@ -193,7 +193,7 @@ class TrackingService : Service() {
             channel?.close()
             channel = null
             consumer?.join()
-            if (sessionId != 0L) repo.finishSession(sessionId)
+            if (sessionId != 0L) TrackingState.finished(FinishedDay(repo.finishSession(sessionId)))
             sessionId = 0L
             points.clear()
             TrackingState.set(LiveState())

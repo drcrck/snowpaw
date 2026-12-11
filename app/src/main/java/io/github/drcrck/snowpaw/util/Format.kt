@@ -25,6 +25,14 @@ object Format {
     fun meters(m: Double?): String = if (m == null) "–" else "${int(m)} m"
 
     /** "1:02:03" o "12:05" */
+    /** Tempo trascorso per un'occhiata: "2 h 14 min", "38 min". Niente secondi che scorrono. */
+    fun elapsed(ms: Long): String {
+        val minutes = (ms / 60_000).coerceAtLeast(0)
+        val h = minutes / 60
+        val m = minutes % 60
+        return if (h > 0) String.format(locale, "%d h %02d min", h, m) else String.format(locale, "%d min", m)
+    }
+
     fun duration(ms: Long): String {
         val total = (ms / 1000).coerceAtLeast(0)
         val h = total / 3600

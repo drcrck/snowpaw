@@ -190,8 +190,13 @@ private fun MapView.addTrack(
     segments.forEachIndexed { i, s ->
         if (i == selected || s.endIndex > geo.lastIndex) return@forEachIndexed
         val color = colors.getOrElse(i) { TrackColors.run }
-        if (s.type == SegmentType.LIFT) overlays += line(s.startIndex, s.endIndex, color, 3f, dashed = true)
-        else overlays += line(s.startIndex, s.endIndex, color, 4f)
+        if (s.type == SegmentType.LIFT) {
+            overlays += line(s.startIndex, s.endIndex, color, 3f, dashed = true)
+        } else {
+            // bordo bianco: la traccia si stacca dalle piste di OpenSnowMap disegnate sotto
+            overlays += line(s.startIndex, s.endIndex, Color.White, 7f)
+            overlays += line(s.startIndex, s.endIndex, color, 4f)
+        }
     }
     selected?.let { segments.getOrNull(it) }?.let { s ->
         // bordo bianco sotto, così il tratto scelto si stacca da qualunque colore di pista
@@ -200,16 +205,16 @@ private fun MapView.addTrack(
     }
 }
 
-/** Pallino blu della posizione attuale, con il cerchio della precisione GPS. */
+/** Pallino blu notte della posizione attuale, con il cerchio della precisione GPS. */
 private class PositionOverlay(context: Context) : Overlay() {
     var position: TrackPoint? = null
     private val density = context.resources.displayMetrics.density
-    private val accuracyFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x221E88E5; style = Paint.Style.FILL }
+    private val accuracyFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x260E3A5C; style = Paint.Style.FILL }
     private val accuracyStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x661E88E5; style = Paint.Style.STROKE; strokeWidth = density
+        color = 0x800E3A5C.toInt(); style = Paint.Style.STROKE; strokeWidth = density
     }
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
-    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1E88E5.toInt() }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TrackColors.run.toArgb() }
     private val pt = Point()
 
     override fun draw(canvas: Canvas, mapView: MapView, shadow: Boolean) {
@@ -224,8 +229,8 @@ private class PositionOverlay(context: Context) : Overlay() {
                 canvas.drawCircle(pt.x.toFloat(), pt.y.toFloat(), r, accuracyStroke)
             }
         }
-        canvas.drawCircle(pt.x.toFloat(), pt.y.toFloat(), 9 * density, ring)
-        canvas.drawCircle(pt.x.toFloat(), pt.y.toFloat(), 6.5f * density, dot)
+        canvas.drawCircle(pt.x.toFloat(), pt.y.toFloat(), 10 * density, ring)
+        canvas.drawCircle(pt.x.toFloat(), pt.y.toFloat(), 7f * density, dot)
     }
 }
 

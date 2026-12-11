@@ -195,4 +195,22 @@ class SkiAnalyzerTest {
         // un grado di latitudine ≈ 111,2 km
         assertEquals(111_195.0, SkiAnalyzer.distance(46.0, 10.0, 47.0, 10.0), 50.0)
     }
+
+    @Test
+    fun `current activity tells lift, run and stop apart`() {
+        val lift = TrackBuilder().pause(60).leg(120, 3.0, +80.0).points
+        assertEquals(Activity.LIFT, SkiAnalyzer.currentActivity(lift))
+
+        val run = TrackBuilder().leg(120, 3.0, +80.0).leg(60, 12.0, -120.0).points
+        assertEquals(Activity.RUN, SkiAnalyzer.currentActivity(run))
+
+        val stopped = TrackBuilder().leg(60, 12.0, -120.0).noisyPause(90).points
+        assertEquals(Activity.STOPPED, SkiAnalyzer.currentActivity(stopped))
+
+        // fondovalle in piano: si scivola veloci senza perdere quota
+        val flat = TrackBuilder().leg(90, 6.0, 0.0).points
+        assertEquals(Activity.RUN, SkiAnalyzer.currentActivity(flat))
+
+        assertEquals(null, SkiAnalyzer.currentActivity(emptyList()))
+    }
 }

@@ -28,19 +28,24 @@ class SnowpawRepository private constructor(private val dao: SessionDao) {
     suspend fun points(sessionId: Long): List<TrackPoint> = dao.points(sessionId).map { it.toTrackPoint() }
 
     /**
-     * Chiude la giornata e ne salva le statistiche. Una registrazione con meno di 2 punti
-     * non serve a nulla e viene cancellata: in quel caso restituisce false.
+     * Chiude la giornata e ne salva le statistiche, che restituisce. Una registrazione senza discese
+     * e più corta di [MIN_KEPT_MS] (una prova, un avvio per sbaglio) viene cancellata: in quel caso null.
      */
-    suspend fun finishSession(id: Long): Boolean {
-        val session = dao.getSession(id) ?: return false
+    suspend fun finishSession(id: Long): SessionEntity? {
+        val session = dao.getSession(id) ?: return null
         val points = points(id)
         if (points.size < 2) {
             dao.deleteSession(id)
-            return false
+            return null
         }
         val stats = withContext(Dispatchers.Default) { SkiAnalyzer.analyze(points) }
-        dao.updateSession(session.withStats(stats, endTime = points.last().time))
-        return true
+        if (stats.runCount == 0 && points.last().time - points.first().time < MIN_KEPT_MS) {
+            dao.deleteSession(id)
+            return null
+        }
+        val finished = session.withStats(stats, endTime = points.last().time)
+        dao.updateSession(finished)
+        return finished
     }
 
     /** Riallinea le statistiche salvate a quelle appena calcolate (es. dopo un miglioramento dell'analisi). */
@@ -92,6 +97,9 @@ class SnowpawRepository private constructor(private val dao: SessionDao) {
     )
 
     companion object {
+        /** Sotto questa durata, senza discese, una registrazione non si tiene. */
+        const val MIN_KEPT_MS = 5 * 60_000L
+
         @Volatile
         private var instance: SnowpawRepository? = null
 

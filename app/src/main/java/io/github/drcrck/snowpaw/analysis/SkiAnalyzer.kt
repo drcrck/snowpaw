@@ -21,6 +21,9 @@ data class TrackPoint(
 
 enum class SegmentType { RUN, LIFT }
 
+/** Cosa sta facendo lo sciatore adesso, per la schermata dal vivo. */
+enum class Activity { RUN, LIFT, STOPPED }
+
 /** Una discesa o una risalita. Indici (inclusivi) riferiti alla lista di punti analizzata. */
 data class Segment(
     val type: SegmentType,
@@ -82,6 +85,14 @@ data class SessionStats(
  * 5. Un buco nel tracciato più lungo di [MAX_GAP_MS] (GPS perso, rifugio) chiude il tratto in corso.
  */
 object SkiAnalyzer {
+    private const val ACTIVITY_WINDOW_MS = 45_000L
+    /** Sotto questa velocità media (m/s) si è fermi. */
+    private const val STOP_SPEED_MS = 0.8
+    /** Velocità verticale (m/s) oltre la quale si sale o si scende davvero, non è rumore del GPS. */
+    private const val VERTICAL_RATE_MS = 0.35
+    /** In piano, sopra questa velocità (m/s) si sta sciando, non camminando. */
+    private const val FLAT_SKI_SPEED_MS = 2.5
+
     const val PIVOT_THRESHOLD_M = 15.0
     const val MIN_SEGMENT_VERTICAL_M = 30.0
     const val MAX_GAP_MS = 5 * 60_000L
@@ -391,6 +402,35 @@ object SkiAnalyzer {
     }
 
     /** Distanza orizzontale (formula dell'emisenoverso) in metri. */
+    /**
+     * Stima rapida di cosa sta succedendo negli ultimi [windowMs]: in risalita (sale a velocità costante),
+     * in discesa (scende, o si muove svelto in piano), fermo. Null se i punti non bastano per dirlo.
+     * Non usa i tratti dell'analisi completa, che vengono confermati solo a cose fatte.
+     */
+    fun currentActivity(points: List<TrackPoint>, windowMs: Long = ACTIVITY_WINDOW_MS): Activity? {
+        if (points.size < 2) return null
+        val last = points.last()
+        val window = points.subList(points.indexOfFirst { it.time >= last.time - windowMs }, points.size)
+        // da fermi si salva un punto ogni 30 s: pochi punti in finestra vuol dire fermo
+        if (window.size < 3) return if (window.size == 2 || points.size > 2) Activity.STOPPED else null
+        val seconds = (window.last().time - window.first().time) / 1000.0
+        if (seconds < 10) return null
+        var meters = 0.0
+        for (i in 1 until window.size) meters += distance(window[i - 1], window[i])
+        val speed = meters / seconds
+        if (speed < STOP_SPEED_MS) return Activity.STOPPED
+
+        val alts = window.mapNotNull { it.altitude }
+        if (alts.size >= 6) {
+            val third = alts.size / 3
+            val climb = alts.takeLast(third).average() - alts.take(third).average()
+            val rate = climb / seconds
+            if (rate > VERTICAL_RATE_MS) return Activity.LIFT
+            if (rate < -VERTICAL_RATE_MS) return Activity.RUN
+        }
+        return if (speed > FLAT_SKI_SPEED_MS) Activity.RUN else Activity.STOPPED
+    }
+
     fun distance(a: TrackPoint, b: TrackPoint): Double = distance(a.lat, a.lon, b.lat, b.lon)
 
     fun distance(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
