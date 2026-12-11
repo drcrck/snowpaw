@@ -11,6 +11,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,8 +45,8 @@ import androidx.compose.material.icons.filled.LocationSearching
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Accessibility
+import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.BasicAlertDialog
@@ -76,7 +78,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.window.DialogProperties
 import android.widget.Toast
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -122,6 +129,7 @@ fun HomeScreen(
     val sessions by vm.sessions.collectAsStateWithLifecycle()
     val season by vm.season.collectAsStateWithLifecycle()
     val finished by TrackingState.finished.collectAsStateWithLifecycle()
+    val finishRequested by TrackingState.finishRequested.collectAsStateWithLifecycle()
     var permissionDenied by remember { mutableStateOf(false) }
     var confirmStop by remember { mutableStateOf(false) }
     var batteryWarning by remember { mutableStateOf(false) }
@@ -156,6 +164,14 @@ fun HomeScreen(
             }
         }
         onPauseOrDispose { }
+    }
+
+    // "Termina la giornata" dalla notifica: qui si conferma
+    LaunchedEffect(finishRequested, live.recording) {
+        if (finishRequested) {
+            TrackingState.consumeFinishRequest()
+            if (live.recording) confirmStop = true
+        }
     }
 
     Scaffold(
@@ -263,7 +279,8 @@ fun HomeScreen(
                     TrackingService.stop(context)
                 },
                 secondary = stringResource(R.string.keep_going) to { confirmStop = false },
-                destructive = true,
+                // rosso solo se si perde qualcosa: finire una giornata normale non è un pericolo
+                destructive = discard != null,
             )
         }
     }
@@ -424,12 +441,13 @@ private fun RecordingView(live: LiveState, onStop: () -> Unit, modifier: Modifie
                     onClick = { follow = true },
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).size(64.dp),
                 ) { Icon(Icons.Filled.MyLocation, stringResource(R.string.recenter)) }
             }
         }
         LivePanel(
             live, activity = activity, gpsLost = gpsLost, now = now,
+            minHeight = LocalConfiguration.current.screenHeightDp.dp * 0.42f,
             onPause = { TrackingService.pause(context) },
             onResume = { TrackingService.resume(context) },
             onStop = onStop,
@@ -458,7 +476,7 @@ private fun StatusPill(fix: TrackPoint?, paused: Boolean, gpsLost: Boolean, gpsL
                 else -> {
                     val pulse = rememberInfiniteTransition(label = "alive")
                     val alpha by pulse.animateFloat(
-                        initialValue = 1f, targetValue = if (fix != null) 0.35f else 1f,
+                        initialValue = 1f, targetValue = if (fix != null) 0.55f else 1f,
                         animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
                         label = "alive",
                     )
@@ -476,11 +494,15 @@ private fun StatusPill(fix: TrackPoint?, paused: Boolean, gpsLost: Boolean, gpsL
                 gpsLost && gpsLostMs >= 60_000 ->
                     stringResource(R.string.recording_with, stringResource(R.string.gps_lost_for, Format.elapsed(gpsLostMs)))
                 gpsLost -> stringResource(R.string.recording_with, stringResource(R.string.gps_lost))
-                (fix.accuracy ?: 0f) <= GPS_GOOD_M -> stringResource(R.string.recording_with, stringResource(R.string.gps_good))
+                // GPS buono è la normalità: basta "In registrazione" (la zampa che pulsa dice il resto)
+                (fix.accuracy ?: 0f) <= GPS_GOOD_M -> stringResource(R.string.recording)
                 else -> stringResource(R.string.recording_with, stringResource(R.string.gps_weak))
             }
             // si rimpicciolisce invece di andare a capo (l'italiano col testo grande è lungo)
-            FitText(text, MaterialTheme.typography.labelLarge, Modifier.weight(1f, fill = false))
+            FitText(
+                text, MaterialTheme.typography.labelLarge,
+                Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
     }
 }
@@ -491,6 +513,7 @@ private fun LivePanel(
     activity: Activity?,
     gpsLost: Boolean,
     now: Long,
+    minHeight: Dp,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onStop: () -> Unit,
@@ -498,26 +521,40 @@ private fun LivePanel(
     val stats = live.stats
     val colors = MaterialTheme.colorScheme
     Surface(color = colors.surface, contentColor = colors.onSurface, shadowElevation = 8.dp, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp)) {
+        // il pannello prende almeno il 42% dello schermo: la mappa al sole aiuta poco, i numeri sì
+        Column(
+            Modifier.heightIn(min = minHeight).navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+          Column {
             // 1. cosa sto facendo
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val (icon, label) = if (live.paused) {
-                    Icons.Filled.Restaurant to stringResource(R.string.paused_for, Format.elapsed(now - live.pausedSince))
+                    Icons.Filled.Pause to stringResource(R.string.paused_for, Format.elapsed(now - live.pausedSince))
                 } else {
                     activityLabel(activity, gpsLost = gpsLost)
                 }
                 Icon(icon, null, tint = colors.primary, modifier = Modifier.size(28.dp))
                 Spacer(Modifier.width(10.dp))
-                Text(label, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                val active = live.activeMs(now)
-                val elapsed = if (active < 60_000) stringResource(R.string.just_started) else Format.elapsed(active)
-                val desc = stringResource(R.string.elapsed_desc, elapsed)
                 Text(
-                    elapsed,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.semantics { contentDescription = desc },
+                    label,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                 )
+                // in pausa il tempo che conta è quello della pausa, già nel titolo: un solo orologio
+                if (!live.paused) {
+                    val active = live.activeMs(now)
+                    val elapsed = if (active < 60_000) stringResource(R.string.just_started) else Format.elapsed(active)
+                    val desc = stringResource(R.string.elapsed_desc, elapsed)
+                    Text(
+                        elapsed,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.semantics { contentDescription = desc },
+                    )
+                }
             }
             Spacer(Modifier.height(12.dp))
             if (live.paused) {
@@ -526,7 +563,7 @@ private fun LivePanel(
                 // 2. l'ultima discesa: è di quella che si parla in seggiovia
                 val last = stats.runs.lastOrNull()
                 if (last == null) {
-                    Text(stringResource(R.string.no_runs_yet), style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
+                    Text(stringResource(R.string.no_runs_yet), style = MaterialTheme.typography.titleLarge)
                 } else {
                     Text(stringResource(R.string.last_run), style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant)
                     Row {
@@ -544,9 +581,10 @@ private fun LivePanel(
                     Format.meters(stats.verticalDrop),
                     Format.distance(stats.skiDistance),
                 ),
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.onSurfaceVariant,
+                // la giornata è il tabellone: colore pieno, si legge anche col riverbero
+                style = MaterialTheme.typography.titleMedium,
             )
+          }
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledTonalButton(
@@ -577,7 +615,8 @@ private fun activityLabel(activity: Activity?, gpsLost: Boolean): Pair<ImageVect
     gpsLost -> Icons.Filled.LocationSearching to stringResource(R.string.activity_searching)
     activity == Activity.LIFT -> Icons.AutoMirrored.Filled.TrendingUp to stringResource(R.string.activity_lift)
     activity == Activity.RUN -> Icons.Filled.DownhillSkiing to stringResource(R.string.activity_run)
-    activity == Activity.STOPPED -> Icons.Filled.Pause to stringResource(R.string.activity_stopped)
+    // non ⏸: quello è la pausa scelta da chi scia
+    activity == Activity.STOPPED -> Icons.Filled.Accessibility to stringResource(R.string.activity_stopped)
     // posizioni ci sono, ma troppo poche per capire cosa stia facendo
     else -> Icons.Filled.MyLocation to stringResource(R.string.activity_starting)
 }
@@ -598,16 +637,18 @@ private fun HeroStat(label: String, value: String, modifier: Modifier = Modifier
 private fun DaySavedDialog(day: FinishResult, onOpen: (Long) -> Unit, onDone: () -> Unit) {
     val s = day.session
     val colors = MaterialTheme.colorScheme
-    SnowDialog(onDismiss = onDone) {
+    // un tocco col guanto fuori dal dialogo non deve far perdere il riepilogo della giornata
+    SnowDialog(onDismiss = onDone, dismissOnOutside = false) {
         Box(
             Modifier.align(Alignment.CenterHorizontally).size(72.dp)
-                .background(if (s == null) colors.surfaceVariant else colors.primaryContainer, CircleShape),
+                .background(if (s == null) colors.surfaceVariant else colors.primaryContainer, CircleShape)
+                .then(if (s == null) Modifier.border(2.dp, colors.outline, CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             when {
                 s != null -> Icon(painterResource(R.drawable.ic_paw), null, tint = colors.onPrimaryContainer, modifier = Modifier.size(36.dp))
                 day.discarded == DiscardReason.NO_GPS -> Icon(Icons.Filled.GpsOff, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(32.dp))
-                else -> Icon(Icons.Filled.Timer, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(32.dp))
+                else -> Icon(Icons.Filled.HourglassEmpty, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(32.dp))
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -666,8 +707,12 @@ private fun DaySavedDialog(day: FinishResult, onOpen: (Long) -> Unit, onDone: ()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SnowDialog(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    BasicAlertDialog(onDismissRequest = onDismiss) {
+private fun SnowDialog(
+    onDismiss: () -> Unit,
+    dismissOnOutside: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    BasicAlertDialog(onDismissRequest = onDismiss, properties = DialogProperties(dismissOnClickOutside = dismissOnOutside)) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,

@@ -64,6 +64,13 @@ class TrackingService : Service() {
         /** Ci si è allontanati dalla baita (m in pianta o di quota): la pausa finisce da sola. */
         private const val RESUME_DISTANCE_M = 120.0
         private const val RESUME_CLIMB_M = 30.0
+        /** Oltre questa velocità ci si muove in auto, non sugli sci: la pausa resta (13 m/s ≈ 47 km/h). */
+        private const val CAR_SPEED_MS = 13.0
+        /** Pausa così lunga che forse la giornata è finita: la notifica propone di terminarla. */
+        private const val LONG_PAUSE_MS = 90 * 60_000L
+        /** Per quanto la notifica dice "ripresa da sola". */
+        private const val AUTO_RESUMED_SHOW_MS = 5 * 60_000L
+        const val EXTRA_FINISH = "io.github.drcrck.snowpaw.FINISH"
         /** Ogni quanto si aggiorna la notifica anche senza nuovi punti (GPS perso, pausa che scorre). */
         private const val NOTIFY_TICK_MS = 30_000L
         private const val GPS_LOST_MS = 30_000L
@@ -111,6 +118,7 @@ class TrackingService : Service() {
     // Pausa: cambiata solo sul thread principale
     @Volatile private var paused = false
     private var pauseAnchor: TrackPoint? = null
+    private var pausePrev: TrackPoint? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -192,17 +200,19 @@ class TrackingService : Service() {
     }
 
     /** Pausa (pranzo in baita): GPS al minimo. Si chiama sul thread principale. */
-    private fun setPaused(value: Boolean) {
+    private fun setPaused(value: Boolean, auto: Boolean = false) {
         if (!running || paused == value) return
         paused = value
         val now = System.currentTimeMillis()
         if (value) {
             pauseAnchor = TrackingState.state.value.lastFix ?: lastSaved
+            pausePrev = pauseAnchor
             TrackingState.update { it.copy(paused = true, pausedSince = now) }
         } else {
             pauseAnchor = null
+            pausePrev = null
             TrackingState.update {
-                it.copy(paused = false, pausedTotalMs = it.pausedTotalMs + (now - it.pausedSince).coerceAtLeast(0L))
+                it.copy(paused = false, autoResumedAt = if (auto) now else 0L, pausedTotalMs = it.pausedTotalMs + (now - it.pausedSince).coerceAtLeast(0L))
             }
         }
         location.stop()
@@ -224,8 +234,14 @@ class TrackingService : Service() {
         val anchor = pauseAnchor
         if (paused && anchor != null && (p.accuracy ?: 0f) <= MAX_ACCURACY_M) {
             val climb = if (anchor.altitude != null && p.altitude != null) kotlin.math.abs(p.altitude - anchor.altitude) else 0.0
-            if (SkiAnalyzer.distance(anchor, p) > RESUME_DISTANCE_M || climb > RESUME_CLIMB_M) {
-                withContext(Dispatchers.Main) { setPaused(false) }
+            // in auto verso casa non si riprende: chi ha toccato Pausa invece di Stop non si ritrova il viaggio
+            val prev = pausePrev
+            val speed = p.speed?.toDouble()
+                ?: if (prev != null && p.time > prev.time) SkiAnalyzer.distance(prev, p) / ((p.time - prev.time) / 1000.0) else 0.0
+            pausePrev = p
+            val movedOff = SkiAnalyzer.distance(anchor, p) > RESUME_DISTANCE_M || climb > RESUME_CLIMB_M
+            if (movedOff && speed < CAR_SPEED_MS) {
+                withContext(Dispatchers.Main) { setPaused(false, auto = true) }
             }
         }
         if ((p.accuracy ?: 0f) > MAX_ACCURACY_M) return
@@ -313,8 +329,11 @@ class TrackingService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val gpsLost = state.lastFixAt > 0 && now - state.lastFixAt > GPS_LOST_MS && !paused
+        val longPause = paused && now - state.pausedSince > LONG_PAUSE_MS
         val title = when {
+            longPause -> getString(R.string.paused_long, Format.elapsed(now - state.pausedSince))
             paused -> getString(R.string.paused_for, Format.elapsed(now - state.pausedSince))
+            state.autoResumedAt > 0 && now - state.autoResumedAt < AUTO_RESUMED_SHOW_MS -> getString(R.string.resumed_auto)
             state.lastFix == null -> getString(R.string.notification_waiting)
             gpsLost -> getString(R.string.gps_lost)
             activity == Activity.LIFT -> getString(R.string.activity_lift)
@@ -331,12 +350,19 @@ class TrackingService : Service() {
                 Format.meters(stats.verticalDrop),
             )
         }
+        // dopo una pausa lunga forse la giornata è finita: si apre l'app, che chiede conferma
+        val finish = PendingIntent.getActivity(
+            this, 2,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(EXTRA_FINISH, true),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_snowpaw)
             .setContentTitle(title)
             .setContentText(text)
             .setContentIntent(open)
             .addAction(0, getString(if (paused) R.string.resume else R.string.pause), toggle)
+            .apply { if (longPause) addAction(0, getString(R.string.stop_confirm), finish) }
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setOnlyAlertOnce(true)

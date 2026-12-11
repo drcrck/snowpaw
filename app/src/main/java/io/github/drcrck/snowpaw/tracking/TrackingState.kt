@@ -21,6 +21,8 @@ data class LiveState(
     /** In pausa (pranzo in baita): GPS a basso ritmo, riprende da solo appena ci si allontana. */
     val paused: Boolean = false,
     val pausedSince: Long = 0L,
+    /** Quando la pausa è finita da sola (ci si è mossi): la notifica lo dice per qualche minuto. */
+    val autoResumedAt: Long = 0L,
     /** Tempo di pausa già concluso, escluso dal tempo attivo. */
     val pausedTotalMs: Long = 0L,
     /** Punti salvati fino all'ultima analisi: gli indici di [stats] si riferiscono a questa lista. */
@@ -42,6 +44,12 @@ object TrackingState {
     val finished: StateFlow<FinishResult?> = _finished.asStateFlow()
     internal fun finished(day: FinishResult) { _finished.value = day }
     fun consumeFinished() { _finished.value = null }
+
+    private val _finishRequested = MutableStateFlow(false)
+    /** "Termina la giornata" toccato nella notifica: l'app apre il dialogo di conferma. */
+    val finishRequested: StateFlow<Boolean> = _finishRequested.asStateFlow()
+    fun requestFinish() { _finishRequested.value = true }
+    fun consumeFinishRequest() { _finishRequested.value = false }
 
     internal fun set(value: LiveState) { _state.value = value }
     internal fun update(transform: (LiveState) -> LiveState) = _state.update(transform)

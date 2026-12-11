@@ -29,7 +29,6 @@ import io.github.drcrck.snowpaw.analysis.Segment
 import io.github.drcrck.snowpaw.analysis.SegmentType
 import io.github.drcrck.snowpaw.analysis.TrackPoint
 import org.osmdroid.tileprovider.MapTileProviderBasic
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
@@ -107,9 +106,7 @@ fun LiveMap(
         map.clearTrack()
         map.addTrack(geo, segments, segments.map { if (it.type == SegmentType.LIFT) TrackColors.lift else TrackColors.run }, null, density)
         map.overlays += here
-        map.overlays += CopyrightOverlay(context).apply {
-            setCopyrightNotice(context.getString(io.github.drcrck.snowpaw.R.string.osm_live_attribution))
-        }
+        map.overlays += CopyrightOverlay(context)
         map.invalidate()
     }
 
@@ -132,14 +129,21 @@ private fun rememberMapView(): MapView {
     val dark = isSystemInDarkTheme()
     val map = remember(dark) {
         MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
+            // stessa mappa OSM, ma con il credito di entrambe le fonti (osmdroid scrive quello della sorgente)
+            setTileSource(
+                XYTileSource(
+                    "Mapnik", 0, 19, 256, ".png", arrayOf("https://tile.openstreetmap.org/"),
+                    context.getString(io.github.drcrck.snowpaw.R.string.osm_live_attribution),
+                ),
+            )
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             minZoomLevel = 4.0
             maxZoomLevel = 18.0
             overlays += pistesOverlay(context)
             // col tema scuro la mappa chiara abbaglierebbe: la si attenua un po'
-            if (dark) overlayManager.tilesOverlay.setColorFilter(DIM_FILTER)
+            // mappa di base sbiadita: piste e traccia risaltano anche al sole (col tema scuro anche attenuata)
+            overlayManager.tilesOverlay.setColorFilter(if (dark) DIM_FILTER else MUTE_FILTER)
         }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -216,8 +220,13 @@ private fun MapView.addTrack(
     }
 }
 
+private val MUTE_FILTER = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0.25f) })
+
 private val DIM_FILTER = ColorMatrixColorFilter(
-    ColorMatrix().apply { setScale(0.72f, 0.72f, 0.74f, 1f) },
+    ColorMatrix().apply {
+        setSaturation(0.25f)
+        postConcat(ColorMatrix().apply { setScale(0.72f, 0.72f, 0.74f, 1f) })
+    },
 )
 
 /** Pallino blu notte della posizione attuale, con il cerchio della precisione GPS. */

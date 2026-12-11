@@ -1,6 +1,9 @@
 package io.github.drcrck.snowpaw
 
 import android.os.Bundle
+import io.github.drcrck.snowpaw.tracking.TrackingState
+import io.github.drcrck.snowpaw.tracking.TrackingService
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -23,9 +26,23 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        handleFinish(intent)
         setContent { SnowpawTheme { SnowpawNavigation() } }
         // Consenso pubblicità (UMP) e AdMob: solo nella versione Play, no-op nella foss
         Ads.init(this)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleFinish(intent)
+    }
+
+    /** "Termina la giornata" dalla notifica: si chiede conferma nell'app, mai con un tocco solo. */
+    private fun handleFinish(intent: Intent?) {
+        if (intent?.getBooleanExtra(TrackingService.EXTRA_FINISH, false) == true) {
+            intent.removeExtra(TrackingService.EXTRA_FINISH)
+            TrackingState.requestFinish()
+        }
     }
 }
 
