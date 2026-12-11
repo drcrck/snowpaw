@@ -117,4 +117,15 @@
     <string name="notification_channel_text">Notifica fissa mentre Snowpaw registra la giornata</string>
     <string name="notification_title">Snowpaw sta registrando</string>
     <string name="notification_waiting">In attesa del segnale GPS…</string>
+    <string name="battery_title">Prima di partire</string>
+    <string name="battery_text">Alcuni telefoni chiudono le app in background per risparmiare batteria, anche mentre registrano. Per essere sicuro che Snowpaw registri tutta la giornata a schermo spento, togli le restrizioni sulla batteria per Snowpaw.</string>
+    <string name="battery_hint_xiaomi">Nelle impostazioni che si aprono: Risparmio batteria → Nessuna restrizione. Attiva anche Avvio automatico.</string>
+    <string name="battery_hint_huawei">Nelle impostazioni che si aprono: Batteria → Avvio app → Gestisci manualmente, e lascia attivi tutti e tre gli interruttori.</string>
+    <string name="battery_hint_samsung">Nelle impostazioni che si aprono: Batteria → Senza restrizioni.</string>
+    <string name="battery_hint_other">Nelle impostazioni che si aprono: Batteria → Senza restrizioni (o “Non ottimizzare”).</string>
+    <string name="battery_open_settings">Apri impostazioni</string>
+    <string name="battery_record_anyway">Registra comunque</string>
+    <string name="battery_row">Impostazioni batteria</string>
+    <string name="battery_row_ok">Nessuna restrizione: Snowpaw può registrare tutto il giorno.</string>
+    <string name="battery_row_restricted">Batteria ottimizzata: il telefono potrebbe interrompere la registrazione. Tocca per cambiare.</string>
 </resources>

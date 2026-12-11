@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
@@ -33,11 +34,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import io.github.drcrck.snowpaw.BuildConfig
+import io.github.drcrck.snowpaw.util.Battery
 import io.github.drcrck.snowpaw.R
 import io.github.drcrck.snowpaw.ads.Ads
 import kotlinx.coroutines.launch
@@ -50,6 +56,9 @@ private const val PRIVACY_URL = "https://github.com/drcrck/snowpaw/blob/main/PRI
 @Composable
 fun AboutScreen(vm: MainViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
+    // si rilegge lo stato della batteria quando si torna dalle impostazioni
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val batteryOk = remember(lifecycleState) { Battery.isUnrestricted(context) }
     val activity = context as? Activity
     val scope = rememberCoroutineScope()
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
@@ -110,6 +119,14 @@ fun AboutScreen(vm: MainViewModel, onBack: () -> Unit) {
                 Row(Icons.Filled.FileUpload, stringResource(R.string.backup_import), stringResource(R.string.backup_import_text)) {
                     importLauncher.launch(arrayOf("*/*"))
                 }
+            }
+            item {
+                val ok = batteryOk
+                Row(
+                    Icons.Filled.BatteryChargingFull,
+                    stringResource(R.string.battery_row),
+                    stringResource(if (ok) R.string.battery_row_ok else R.string.battery_row_restricted),
+                ) { Battery.openSettings(context) }
             }
             item { Section(stringResource(R.string.links)) }
             item { Row(Icons.Filled.Code, stringResource(R.string.link_source), SOURCE_URL) { open(SOURCE_URL) } }

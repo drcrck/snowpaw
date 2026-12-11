@@ -69,6 +69,7 @@ import io.github.drcrck.snowpaw.ads.Ads
 import io.github.drcrck.snowpaw.data.SessionEntity
 import io.github.drcrck.snowpaw.tracking.LiveState
 import io.github.drcrck.snowpaw.tracking.TrackingService
+import io.github.drcrck.snowpaw.util.Battery
 import io.github.drcrck.snowpaw.util.Format
 import kotlinx.coroutines.delay
 
@@ -96,9 +97,13 @@ fun HomeScreen(
         if (result[Manifest.permission.ACCESS_FINE_LOCATION] == true) TrackingService.start(context)
         else permissionDenied = true
     }
-    val onStart = {
+    var batteryWarning by remember { mutableStateOf(false) }
+    val startOrAsk = {
         if (TrackingService.hasLocationPermission(context)) TrackingService.start(context)
         else launcher.launch(permissions)
+    }
+    val onStart = {
+        if (Battery.shouldWarn(context)) batteryWarning = true else startOrAsk()
     }
 
     Scaffold(
@@ -152,6 +157,35 @@ fun HomeScreen(
             confirmButton = { TextButton(onClick = { permissionDenied = false }) { Text(stringResource(R.string.ok)) } },
             title = { Text(stringResource(R.string.permission_title)) },
             text = { Text(stringResource(R.string.permission_text)) },
+        )
+    }
+    if (batteryWarning) {
+        AlertDialog(
+            onDismissRequest = { batteryWarning = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    batteryWarning = false
+                    Battery.markWarned(context)
+                    Battery.openSettings(context)
+                }) { Text(stringResource(R.string.battery_open_settings)) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    batteryWarning = false
+                    Battery.markWarned(context)
+                    startOrAsk()
+                }) { Text(stringResource(R.string.battery_record_anyway)) }
+            },
+            title = { Text(stringResource(R.string.battery_title)) },
+            text = {
+                val hint = when (Battery.brand) {
+                    Battery.Brand.XIAOMI -> R.string.battery_hint_xiaomi
+                    Battery.Brand.HUAWEI -> R.string.battery_hint_huawei
+                    Battery.Brand.SAMSUNG -> R.string.battery_hint_samsung
+                    Battery.Brand.OTHER -> R.string.battery_hint_other
+                }
+                Text(stringResource(R.string.battery_text) + "\n\n" + stringResource(hint))
+            },
         )
     }
     if (confirmStop) {
