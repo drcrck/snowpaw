@@ -9,8 +9,8 @@
     <string name="recording">Recording</string>
     <string name="waiting_gps">Waiting for GPS…</string>
     <string name="gps_accuracy">GPS ±%1$d m</string>
+    <string name="recenter">Center on my position</string>
     <string name="gps_ok">GPS ok</string>
-    <string name="current_speed">Speed %1$s</string>
     <string name="season_title">Season %1$s</string>
     <string name="days_title">Days</string>
     <string name="no_days">No days recorded yet. Tap “Start” when you are on the slopes: Snowpaw detects runs and lifts by itself.</string>

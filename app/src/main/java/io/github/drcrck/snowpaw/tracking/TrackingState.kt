@@ -15,6 +15,8 @@ data class LiveState(
     /** Ultimo fix GPS ricevuto (anche se scartato perché impreciso). */
     val lastFix: TrackPoint? = null,
     val pointCount: Int = 0,
+    /** Punti salvati fino all'ultima analisi: gli indici di [stats] si riferiscono a questa lista. */
+    val track: List<TrackPoint> = emptyList(),
     val stats: SessionStats = SessionStats.EMPTY,
 )
 

@@ -134,6 +134,7 @@ class TrackingService : Service() {
                     sessionId = sessionId,
                     startTime = open?.startTime ?: now,
                     pointCount = points.size,
+                    track = points.toList(),
                     stats = SkiAnalyzer.analyze(points),
                 ),
             )
@@ -171,7 +172,8 @@ class TrackingService : Service() {
         if (++sinceAnalysis >= ANALYZE_EVERY || points.size <= ANALYZE_EVERY) {
             sinceAnalysis = 0
             val stats = SkiAnalyzer.analyze(points)
-            TrackingState.update { it.copy(stats = stats, pointCount = points.size) }
+            val track = points.toList()
+            TrackingState.update { it.copy(stats = stats, track = track, pointCount = points.size) }
             getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification(stats))
         } else {
             TrackingState.update { it.copy(pointCount = points.size) }

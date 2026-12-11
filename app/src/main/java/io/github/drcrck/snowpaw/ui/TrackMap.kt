@@ -1,11 +1,18 @@
 package io.github.drcrck.snowpaw.ui
 
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.graphics.Point
+import android.view.MotionEvent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
@@ -24,6 +31,7 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
+import org.osmdroid.views.overlay.Overlay
 import org.osmdroid.views.overlay.Polyline
 
 /**
@@ -41,6 +49,75 @@ fun TrackMap(
 ) {
     val context = LocalContext.current
     val density = context.resources.displayMetrics.density
+    val map = rememberMapView()
+
+    LaunchedEffect(points, segments, colors, selected) {
+        val geo = points.map { GeoPoint(it.lat, it.lon) }
+        map.overlays.clear()
+        map.addTrack(geo, segments, colors, selected, density)
+        map.overlays += CopyrightOverlay(context)
+        map.invalidate()
+
+        val focus = selected?.let { segments.getOrNull(it) }?.let { geo.subList(it.startIndex, it.endIndex + 1) } ?: geo
+        map.fitTo(focus, (32 * density).toInt())
+    }
+
+    // senza clip la mappa disegnerebbe fuori dal suo riquadro, sopra il resto della schermata
+    AndroidView(factory = { map }, modifier = modifier.clipToBounds())
+}
+
+/**
+ * Mappa durante la registrazione: la traccia fin qui e la posizione attuale.
+ * Segue la posizione finché [follow] è vero; trascinare la mappa chiama [onUserMoved].
+ */
+@SuppressLint("ClickableViewAccessibility")
+@Composable
+fun LiveMap(
+    points: List<TrackPoint>,
+    segments: List<Segment>,
+    position: TrackPoint?,
+    follow: Boolean,
+    onUserMoved: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val density = context.resources.displayMetrics.density
+    val map = rememberMapView()
+    val here = remember { PositionOverlay(context) }
+    val userMoved by rememberUpdatedState(onUserMoved)
+
+    LaunchedEffect(map) {
+        map.controller.setZoom(16.0)
+        map.setOnTouchListener { _, ev ->
+            if (ev.actionMasked == MotionEvent.ACTION_MOVE) userMoved()
+            false // la mappa gestisce comunque il gesto
+        }
+    }
+
+    LaunchedEffect(points, segments) {
+        val geo = points.map { GeoPoint(it.lat, it.lon) }
+        map.overlays.clear()
+        map.addTrack(geo, segments, segments.map { if (it.type == SegmentType.LIFT) TrackColors.lift else TrackColors.run }, null, density)
+        map.overlays += here
+        map.overlays += CopyrightOverlay(context)
+        map.invalidate()
+    }
+
+    LaunchedEffect(position, follow) {
+        here.position = position
+        if (position != null && follow) {
+            val p = GeoPoint(position.lat, position.lon)
+            if (map.width > 0) map.controller.animateTo(p) else map.controller.setCenter(p)
+        }
+        map.invalidate()
+    }
+
+    AndroidView(factory = { map }, modifier = modifier.clipToBounds())
+}
+
+@Composable
+private fun rememberMapView(): MapView {
+    val context = LocalContext.current
     val map = remember {
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
@@ -50,7 +127,6 @@ fun TrackMap(
             maxZoomLevel = 19.0
         }
     }
-
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
@@ -66,45 +142,69 @@ fun TrackMap(
             map.onDetach()
         }
     }
+    return map
+}
 
-    LaunchedEffect(points, segments, colors, selected) {
-        val geo = points.map { GeoPoint(it.lat, it.lon) }
-        map.overlays.clear()
-
-        fun line(from: Int, to: Int, color: Color, widthDp: Float, dashed: Boolean = false) = Polyline(map).apply {
-            setPoints(geo.subList(from, to + 1))
-            outlinePaint.color = color.toArgb()
-            outlinePaint.strokeWidth = widthDp * density
-            outlinePaint.strokeCap = Paint.Cap.ROUND
-            if (dashed) outlinePaint.pathEffect = DashPathEffect(floatArrayOf(6 * density, 5 * density), 0f)
-            isGeodesic = false
-            infoWindow = null
-        }
-
-        if (geo.size >= 2) {
-            // tutto il percorso, sotto, sottile (i tratti piani e le soste)
-            map.overlays += line(0, geo.lastIndex, Color(0x99607D8B), 2f)
-            segments.forEachIndexed { i, s ->
-                if (i == selected) return@forEachIndexed
-                val color = colors.getOrElse(i) { TrackColors.run }
-                if (s.type == SegmentType.LIFT) map.overlays += line(s.startIndex, s.endIndex, color, 3f, dashed = true)
-                else map.overlays += line(s.startIndex, s.endIndex, color, 4f)
-            }
-            selected?.let { segments.getOrNull(it) }?.let { s ->
-                // bordo bianco sotto, così il tratto scelto si stacca da qualunque colore di pista
-                map.overlays += line(s.startIndex, s.endIndex, Color.White, 9f)
-                map.overlays += line(s.startIndex, s.endIndex, TrackColors.selected, 5f)
-            }
-        }
-        map.overlays += CopyrightOverlay(context)
-        map.invalidate()
-
-        val focus = selected?.let { segments.getOrNull(it) }?.let { geo.subList(it.startIndex, it.endIndex + 1) } ?: geo
-        map.fitTo(focus, (32 * density).toInt())
+private fun MapView.addTrack(
+    geo: List<GeoPoint>,
+    segments: List<Segment>,
+    colors: List<Color>,
+    selected: Int?,
+    density: Float,
+) {
+    if (geo.size < 2) return
+    fun line(from: Int, to: Int, color: Color, widthDp: Float, dashed: Boolean = false) = Polyline(this).apply {
+        setPoints(geo.subList(from, to + 1))
+        outlinePaint.color = color.toArgb()
+        outlinePaint.strokeWidth = widthDp * density
+        outlinePaint.strokeCap = Paint.Cap.ROUND
+        if (dashed) outlinePaint.pathEffect = DashPathEffect(floatArrayOf(6 * density, 5 * density), 0f)
+        isGeodesic = false
+        infoWindow = null
     }
 
-    // senza clip la mappa disegnerebbe fuori dal suo riquadro, sopra il resto della schermata
-    AndroidView(factory = { map }, modifier = modifier.clipToBounds())
+    // tutto il percorso, sotto, sottile (i tratti piani e le soste)
+    overlays += line(0, geo.lastIndex, Color(0x99607D8B), 2f)
+    segments.forEachIndexed { i, s ->
+        if (i == selected || s.endIndex > geo.lastIndex) return@forEachIndexed
+        val color = colors.getOrElse(i) { TrackColors.run }
+        if (s.type == SegmentType.LIFT) overlays += line(s.startIndex, s.endIndex, color, 3f, dashed = true)
+        else overlays += line(s.startIndex, s.endIndex, color, 4f)
+    }
+    selected?.let { segments.getOrNull(it) }?.let { s ->
+        // bordo bianco sotto, così il tratto scelto si stacca da qualunque colore di pista
+        overlays += line(s.startIndex, s.endIndex, Color.White, 9f)
+        overlays += line(s.startIndex, s.endIndex, TrackColors.selected, 5f)
+    }
+}
+
+/** Pallino blu della posizione attuale, con il cerchio della precisione GPS. */
+private class PositionOverlay(context: Context) : Overlay() {
+    var position: TrackPoint? = null
+    private val density = context.resources.displayMetrics.density
+    private val accuracyFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x221E88E5; style = Paint.Style.FILL }
+    private val accuracyStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x661E88E5; style = Paint.Style.STROKE; strokeWidth = density
+    }
+    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1E88E5.toInt() }
+    private val pt = Point()
+
+    override fun draw(canvas: Canvas, mapView: MapView, shadow: Boolean) {
+        if (shadow) return
+        val p = position ?: return
+        val proj = mapView.projection
+        proj.toPixels(GeoPoint(p.lat, p.lon), pt)
+        p.accuracy?.let { acc ->
+            val r = proj.metersToPixels(acc)
+            if (r > 10 * density) {
+                canvas.drawCircle(pt.x.toFloat(), pt.y.toFloat(), r, accuracyFill)
+                canvas.drawCircle(pt.x.toFloat(), pt.y.toFloat(), r, accuracyStroke)
+            }
+        }
+        canvas.drawCircle(pt.x.toFloat(), pt.y.toFloat(), 9 * density, ring)
+        canvas.drawCircle(pt.x.toFloat(), pt.y.toFloat(), 6.5f * density, dot)
+    }
 }
 
 private fun MapView.fitTo(geo: List<GeoPoint>, paddingPx: Int) {

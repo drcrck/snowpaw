@@ -7,8 +7,8 @@
     <string name="recording">In registrazione</string>
     <string name="waiting_gps">In attesa del GPS…</string>
     <string name="gps_accuracy">GPS ±%1$d m</string>
+    <string name="recenter">Centra sulla mia posizione</string>
     <string name="gps_ok">GPS ok</string>
-    <string name="current_speed">Velocità %1$s</string>
     <string name="season_title">Stagione %1$s</string>
     <string name="days_title">Giornate</string>
     <string name="no_days">Nessuna giornata registrata. Premi “Inizia” quando sei in pista: Snowpaw riconosce da solo discese e risalite.</string>
