@@ -1,0 +1,81 @@
+# Pubblicazione su Google Play (beta)
+
+Tutto il materiale è pronto nel repository. Questa è la lista di cosa caricare e cosa rispondere nella
+Play Console.
+
+## File
+
+| Cosa | Dove |
+|---|---|
+| Bundle firmato con la chiave di caricamento | `release/slope-<versione>-beta.aab` (non su git) |
+| Chiave di caricamento | `keystore/slope-upload.jks` + password in `keystore.properties` (non su git: **fanne una copia di sicurezza**, senza non potrai pubblicare aggiornamenti finché Google non la reimposta) |
+| Icona 512×512 | `fastlane/metadata/android/<lingua>/images/icon.png` |
+| Grafica in evidenza 1024×500 | `fastlane/metadata/android/<lingua>/images/featureGraphic.png` |
+| Screenshot telefono | `fastlane/metadata/android/<lingua>/images/phoneScreenshots/` |
+| Titolo, descrizione breve e completa | `fastlane/metadata/android/<lingua>/*.txt` (it-IT e en-US) |
+| Informativa privacy (URL) | <https://github.com/drcrck/slope/blob/main/PRIVACY.md> |
+
+Gli screenshot usano giornate dimostrative generate (non registrate dal vivo).
+
+## Creare la build
+
+```
+./gradlew bundleRelease
+```
+
+Il bundle esce in `app/build/outputs/bundle/release/app-release.aab`. Prima di ogni nuova versione aumenta
+`versionCode` (e `versionName`) in `app/build.gradle.kts`.
+
+## Passi nella Play Console
+
+1. **Crea app**: nome "Slope – Tracker per lo sci", lingua predefinita Italiano, App, Gratuita.
+2. **Firma dell'app**: lascia che Google gestisca la chiave di firma (Play App Signing) e carica il bundle
+   firmato con la chiave di caricamento.
+3. **Test interno** (il più rapido per provarla tu): Test → Test interno → crea una release, carica l'AAB,
+   aggiungi la tua email tra i tester, apri il link di adesione dal telefono e installa da Play.
+   Il test interno è disponibile in pochi minuti, senza revisione completa.
+4. **Test chiuso**: se l'account sviluppatore è personale e creato dopo novembre 2023, per andare in
+   produzione servono 12 tester attivi per 14 giorni in un test chiuso (come per OpenLAN Scanner).
+
+## Contenuti dell'app (risposte)
+
+**Norme sulla privacy**: l'URL sopra.
+
+**Accesso all'app**: tutte le funzionalità sono disponibili senza credenziali.
+
+**Annunci**: l'app non contiene annunci.
+
+**Autorizzazioni per i servizi in primo piano** (obbligatorio per `FOREGROUND_SERVICE_LOCATION`):
+- Tipo: *Posizione*
+- Caso d'uso: registrazione di un'attività sportiva (sci) avviata dall'utente; la notifica resta visibile
+  e permette di terminare la registrazione.
+- Serve un **video** (anche non in elenco su YouTube) che mostri: tocco su *Inizia*, la notifica fissa,
+  la registrazione che prosegue a schermo spento, *Termina* dalla notifica o dall'app.
+
+**Sicurezza dei dati** (proposta prudente: verificala tu prima di inviare):
+- Raccolta dati: **Sì**, per via dei server delle mappe che ricevono l'area visualizzata.
+  - *Posizione → Posizione approssimativa*: raccolta, **non condivisa** (i server di mappe e Google Play
+    services sono fornitori di servizi), trattamento **effimero**, raccolta **non facoltativa** per vedere
+    la mappa, finalità: *Funzionalità dell'app*.
+  - *Posizione → Posizione precisa*: resta sul dispositivo (non va dichiarata come raccolta); se Google
+    obietta per via del backup, dichiarala raccolta, non condivisa, finalità *Funzionalità dell'app*.
+- Dati criptati in transito: **Sì** (mappe via HTTPS, backup Google criptato).
+- Possibilità di chiedere l'eliminazione: **Sì**: eliminando una giornata o disinstallando l'app; nessun
+  dato sta su server dello sviluppatore.
+
+**Classificazione dei contenuti**: categoria *Utilità, produttività, comunicazione o altro*; risposte tutte
+"No" (nessuna violenza, contenuti per adulti, interazione tra utenti, condivisione della posizione con
+altri utenti).
+
+**Pubblico di destinazione**: 13 anni e oltre.
+
+**App di notizie**: No. **App governativa**: No. **Funzionalità finanziarie**: No. **App per la salute**:
+No (traccia un'attività sportiva ma non dati sanitari).
+
+**Categoria**: *Sport*. Tag: sci, snowboard, GPS.
+
+## Prima di andare in produzione
+
+- Provare in pista più giornate e tarare le soglie di `SkiAnalyzer` se servono.
+- Tradurre l'interfaccia in inglese (oggi è solo in italiano).
+- Valutare un nome che non si confonda con app esistenti dal nome simile.

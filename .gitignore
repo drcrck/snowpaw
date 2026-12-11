@@ -13,3 +13,7 @@ local.properties
 keystore.properties
 *.jks
 *.keystore
+
+# Segreti di rilascio: MAI su GitHub
+/keystore
+/release

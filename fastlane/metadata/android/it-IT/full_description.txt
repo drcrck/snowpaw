@@ -1,0 +1,27 @@
+Slope registra le tue giornate sugli sci e sullo snowboard. Premi "Inizia", metti il telefono in tasca e scia: a fine giornata trovi ogni discesa e ogni risalita, con la mappa del percorso.
+
+★ DISCESE E RISALITE RICONOSCIUTE DA SOLE
+Slope segue la quota e capisce quando sei sull'impianto e quando scendi. Per ogni discesa vedi orario, durata, distanza, dislivello e velocità massima. Le soste in coda e in cima non vengono conteggiate.
+
+★ STATISTICHE DELLA GIORNATA E DELLA STAGIONE
+• Numero di discese e dislivello totale
+• Velocità massima
+• Distanza sciata e distanza totale
+• Quota massima e tempo effettivo in pista
+• Riepilogo della stagione: giornate, discese, dislivello, chilometri
+
+★ MAPPA DEL PERCORSO
+Il tracciato su OpenStreetMap: discese in blu, risalite tratteggiate. Tocca una discesa per evidenziarla sulla mappa.
+
+★ FUNZIONA A SCHERMO SPENTO
+La registrazione continua in tasca, con una notifica da cui puoi terminarla in qualsiasi momento.
+
+★ I TUOI DATI SONO TUOI
+• Nessun account, nessuna pubblicità, nessun tracciamento
+• Le giornate restano sul telefono e sono incluse nel backup Google del tuo dispositivo
+• Esporta ogni giornata in GPX per Strava, Google Earth, Komoot e altre app
+
+★ OPEN SOURCE
+Tutto il codice è pubblico su GitHub: https://github.com/drcrck/slope
+
+Slope è in beta: segnalazioni e suggerimenti sono benvenuti su GitHub.

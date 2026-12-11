@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,7 +63,7 @@ fun DetailScreen(vm: MainViewModel, sessionId: Long, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var detail by remember(sessionId) { mutableStateOf<SessionDetail?>(null) }
-    var selected by remember(sessionId) { mutableStateOf<Int?>(null) }
+    var selected by rememberSaveable(sessionId) { mutableStateOf<Int?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     LaunchedEffect(sessionId) { detail = vm.loadDetail(sessionId) }

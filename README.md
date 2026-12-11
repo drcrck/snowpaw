@@ -13,9 +13,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/recording.png" width="240" alt="Recording">
-  <img src="docs/screenshots/day.png" width="240" alt="Day detail with map">
   <img src="docs/screenshots/home.png" width="240" alt="Season and days">
+  <img src="docs/screenshots/day.png" width="240" alt="Day detail with map, one run selected">
+  <img src="docs/screenshots/dark.png" width="240" alt="Dark theme">
 </p>
 
 ## Features
@@ -50,6 +50,11 @@ Top speed is the highest 3-point median, so a single GPS spike doesn't count.
 | `data/` | Room database (`sessions`, `points`) and `SlopeRepository`, the single access point to the data |
 | `export/` | GPX 1.1 writer |
 | `ui/` | Jetpack Compose screens: home, day detail, map (osmdroid) |
+
+## Install
+
+The beta is being prepared for Google Play. See [docs/play-store.md](docs/play-store.md) (in Italian)
+for the release checklist and [PRIVACY.md](PRIVACY.md) for the privacy policy.
 
 ## Build
 

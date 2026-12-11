@@ -1,0 +1,29 @@
+Slope records your days skiing and snowboarding. Tap "Start", put your phone in your pocket and ski: at the end of the day you'll find every run and every lift, with a map of your day.
+
+The app interface is currently in Italian; English is coming.
+
+★ RUNS AND LIFTS DETECTED AUTOMATICALLY
+Slope follows your altitude and knows when you're on a lift and when you're skiing down. For every run you get time, duration, distance, vertical and top speed. Waiting in the lift queue or at the top doesn't count.
+
+★ DAY AND SEASON STATS
+• Number of runs and total vertical
+• Top speed
+• Ski distance and total distance
+• Highest altitude and actual time on the slopes
+• Season summary: days, runs, vertical, kilometres
+
+★ MAP OF YOUR DAY
+Your track on OpenStreetMap: runs in blue, lifts dashed. Tap a run to highlight it on the map.
+
+★ WORKS WITH THE SCREEN OFF
+Recording continues in your pocket, with a notification to stop it at any time.
+
+★ YOUR DATA IS YOURS
+• No account, no ads, no tracking
+• Your days stay on your phone and are included in your device's Google backup
+• Export any day as GPX for Strava, Google Earth, Komoot and other apps
+
+★ OPEN SOURCE
+All the code is public on GitHub: https://github.com/drcrck/slope
+
+Slope is in beta: bug reports and ideas are welcome on GitHub.
