@@ -20,6 +20,15 @@ interface SessionDao {
     @Query("SELECT * FROM sessions WHERE endTime IS NOT NULL ORDER BY startTime DESC")
     fun observeFinished(): Flow<List<SessionEntity>>
 
+    @Query("SELECT * FROM sessions WHERE endTime IS NOT NULL ORDER BY startTime")
+    suspend fun allFinished(): List<SessionEntity>
+
+    @Query("SELECT COUNT(*) FROM sessions WHERE startTime = :startTime")
+    suspend fun countByStart(startTime: Long): Int
+
+    @Insert
+    suspend fun insertPoints(points: List<TrackPointEntity>)
+
     @Query("SELECT * FROM sessions WHERE endTime IS NULL ORDER BY startTime DESC")
     suspend fun openSessions(): List<SessionEntity>
 

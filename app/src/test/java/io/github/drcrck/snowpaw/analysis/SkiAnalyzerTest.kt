@@ -16,7 +16,10 @@ class SkiAnalyzerTest {
         private var alt = 1600.0
 
         /** Tratto lungo [seconds], a velocità orizzontale [speed] m/s, con variazione di quota [dAlt]. */
-        fun leg(seconds: Int, speed: Double, dAlt: Double, stepS: Int = 2, noise: Double = 3.0): TrackBuilder {
+        fun leg(
+            seconds: Int, speed: Double, dAlt: Double, stepS: Int = 2, noise: Double = 3.0,
+            speedNoise: Double = 0.5, posNoiseM: Double = 0.0,
+        ): TrackBuilder {
             val steps = seconds / stepS
             repeat(steps) {
                 time += stepS * 1000L
@@ -24,10 +27,10 @@ class SkiAnalyzerTest {
                 alt += dAlt / steps
                 points += TrackPoint(
                     time = time,
-                    lat = lat,
+                    lat = lat + (rnd.nextDouble() * 2 - 1) * posNoiseM / 111_320.0,
                     lon = 10.0,
                     altitude = alt + (rnd.nextDouble() * 2 - 1) * noise,
-                    speed = (speed + (rnd.nextDouble() * 2 - 1) * 0.5).coerceAtLeast(0.0).toFloat(),
+                    speed = (speed + (rnd.nextDouble() * 2 - 1) * speedNoise).coerceAtLeast(0.0).toFloat(),
                     accuracy = 5f,
                 )
             }
@@ -35,7 +38,11 @@ class SkiAnalyzerTest {
         }
 
         fun pause(seconds: Int) = leg(seconds, 0.0, 0.0)
+        /** Sosta "reale": posizione che oscilla di qualche metro e velocità GPS rumorosa. */
+        fun noisyPause(seconds: Int) = leg(seconds, 0.0, 0.0, speedNoise = 1.5, posNoiseM = 3.0)
         fun gap(ms: Long) = apply { time += ms }
+        /** Salto di posizione e quota in un solo fix, senza buco di tempo. */
+        fun jump(metres: Double, dAlt: Double) = apply { lat += metres / 111_320.0; alt += dAlt }
     }
 
     @Test
@@ -129,6 +136,58 @@ class SkiAnalyzerTest {
         assertEquals(1, stats.runCount)
         assertEquals(1, stats.lifts.size)
         assertEquals(1600.0, stats.minAltitude!!, 10.0)
+    }
+
+    @Test
+    fun `queue time before a lift is measured`() {
+        val b = TrackBuilder()
+        b.leg(300, 3.0, +300.0)
+        b.leg(120, 12.0, -300.0)
+        b.leg(60, 2.5, 0.0)             // pattinando fino all'impianto
+        b.pause(240)                    // 4 minuti in coda
+        b.leg(300, 3.0, +300.0)
+        b.leg(120, 12.0, -300.0)
+        val stats = SkiAnalyzer.analyze(b.points)
+
+        assertEquals(2, stats.lifts.size)
+        assertEquals(240_000.0, stats.lifts[1].waitMs.toDouble(), 20_000.0)
+        assertEquals(300_000.0, stats.lifts[1].durationMs.toDouble(), 20_000.0)
+        assertEquals(stats.lifts.sumOf { it.waitMs }, stats.waitTimeMs)
+        assertEquals(600_000.0, stats.liftTimeMs.toDouble(), 40_000.0)
+    }
+
+    @Test
+    fun `noisy lunch break is neither part of the run nor queue time`() {
+        val b = TrackBuilder()
+        b.leg(300, 3.0, +300.0)
+        b.leg(120, 12.0, -300.0)
+        b.noisyPause(2700)              // 45 minuti di pranzo, GPS che "balla"
+        b.leg(300, 3.0, +300.0)
+        b.leg(120, 12.0, -300.0)
+        b.noisyPause(180)               // 3 minuti in coda
+        b.leg(300, 3.0, +300.0)
+        val stats = SkiAnalyzer.analyze(b.points)
+
+        assertEquals(2, stats.runCount)
+        stats.runs.forEach { assertEquals(120_000.0, it.durationMs.toDouble(), 20_000.0) }
+        assertEquals(0L, stats.lifts[1].waitMs)
+        assertEquals(180_000.0, stats.lifts[2].waitMs.toDouble(), 20_000.0)
+    }
+
+    @Test
+    fun `impossible position jump does not stretch a run`() {
+        val b = TrackBuilder()
+        b.leg(300, 3.0, +300.0)
+        b.leg(120, 12.0, -300.0)
+        b.pause(60)
+        b.jump(3000.0, -450.0)          // primo fix "lontano" dopo una perdita di segnale
+        b.pause(60)
+        b.leg(300, 3.0, +300.0)
+        b.leg(120, 12.0, -300.0)
+        val stats = SkiAnalyzer.analyze(b.points)
+
+        assertEquals(2, stats.runCount)
+        stats.runs.forEach { assertEquals(300.0, it.vertical, 30.0) }
     }
 
     @Test

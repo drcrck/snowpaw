@@ -57,6 +57,28 @@ class SnowpawRepository private constructor(private val dao: SessionDao) {
 
     suspend fun delete(id: Long) = dao.deleteSession(id)
 
+    suspend fun rename(session: SessionEntity, name: String?) =
+        dao.updateSession(session.copy(name = name?.trim()?.ifBlank { null }))
+
+    suspend fun setResort(session: SessionEntity, resort: String?): SessionEntity {
+        if (resort == null || session.resort == resort) return session
+        return session.copy(resort = resort).also { dao.updateSession(it) }
+    }
+
+    /** Tutte le giornate concluse, con i loro punti, per il backup. */
+    suspend fun allForBackup(): List<Pair<SessionEntity, List<TrackPoint>>> =
+        dao.allFinished().map { it to points(it.id) }
+
+    /** Importa una giornata da backup; le giornate già presenti (stessa ora d'inizio) vengono saltate. */
+    suspend fun importSession(session: SessionEntity, points: List<TrackPoint>): Boolean {
+        if (dao.countByStart(session.startTime) > 0) return false
+        val id = dao.insertSession(session.copy(id = 0))
+        points.chunked(2_000).forEach { chunk -> dao.insertPoints(chunk.map { it.toEntity(id) }) }
+        val stats = withContext(Dispatchers.Default) { SkiAnalyzer.analyze(points) }
+        dao.updateSession(session.copy(id = id).withStats(stats, endTime = session.endTime ?: points.last().time))
+        return true
+    }
+
     private fun SessionEntity.withStats(stats: SessionStats, endTime: Long) = copy(
         endTime = endTime,
         runCount = stats.runCount,

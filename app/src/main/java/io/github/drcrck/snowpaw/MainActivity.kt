@@ -12,7 +12,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.drcrck.snowpaw.ads.Ads
+import io.github.drcrck.snowpaw.ui.AboutScreen
 import io.github.drcrck.snowpaw.ui.DetailScreen
+import io.github.drcrck.snowpaw.ui.RecordsScreen
 import io.github.drcrck.snowpaw.ui.HomeScreen
 import io.github.drcrck.snowpaw.ui.MainViewModel
 import io.github.drcrck.snowpaw.ui.SnowpawTheme
@@ -27,14 +29,35 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Schermate dell'app: navigazione minima, senza librerie. */
+private sealed interface Screen : java.io.Serializable {
+    data object Home : Screen { private fun readResolve(): Any = Home }
+    data object Records : Screen { private fun readResolve(): Any = Records }
+    data object About : Screen { private fun readResolve(): Any = About }
+    data class Day(val id: Long, val from: Screen) : Screen
+}
+
 @Composable
 private fun SnowpawNavigation(vm: MainViewModel = viewModel()) {
-    var openSession by rememberSaveable { mutableStateOf<Long?>(null) }
-    val id = openSession
-    if (id == null) {
-        HomeScreen(vm, onOpenSession = { openSession = it })
-    } else {
-        BackHandler { openSession = null }
-        DetailScreen(vm, id, onBack = { openSession = null })
+    var screen by rememberSaveable { mutableStateOf<Screen>(Screen.Home) }
+    when (val s = screen) {
+        Screen.Home -> HomeScreen(
+            vm,
+            onOpenSession = { screen = Screen.Day(it, Screen.Home) },
+            onOpenRecords = { screen = Screen.Records },
+            onOpenAbout = { screen = Screen.About },
+        )
+        Screen.Records -> {
+            BackHandler { screen = Screen.Home }
+            RecordsScreen(vm, onBack = { screen = Screen.Home }, onOpenSession = { screen = Screen.Day(it, Screen.Records) })
+        }
+        Screen.About -> {
+            BackHandler { screen = Screen.Home }
+            AboutScreen(vm, onBack = { screen = Screen.Home })
+        }
+        is Screen.Day -> {
+            BackHandler { screen = s.from }
+            DetailScreen(vm, s.id, onBack = { screen = s.from })
+        }
     }
 }

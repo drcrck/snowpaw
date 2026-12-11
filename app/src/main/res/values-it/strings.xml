@@ -1,0 +1,120 @@
+<resources>
+    <!-- Home -->
+    <string name="ready_title">Pronto a sciare?</string>
+    <string name="ready_text">Avvia la registrazione e metti il telefono in tasca: funziona anche a schermo spento.</string>
+    <string name="start">Inizia</string>
+    <string name="stop">Termina</string>
+    <string name="recording">In registrazione</string>
+    <string name="waiting_gps">In attesa del GPS…</string>
+    <string name="gps_accuracy">GPS ±%1$d m</string>
+    <string name="gps_ok">GPS ok</string>
+    <string name="current_speed">Velocità %1$s</string>
+    <string name="season_title">Stagione %1$s</string>
+    <string name="days_title">Giornate</string>
+    <string name="no_days">Nessuna giornata registrata. Premi “Inizia” quando sei in pista: Snowpaw riconosce da solo discese e risalite.</string>
+    <string name="permission_title">Serve la posizione</string>
+    <string name="permission_text">Per registrare le discese Snowpaw ha bisogno della posizione precisa. Puoi concederla dalle impostazioni dell\'app.</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Annulla</string>
+    <string name="stop_title">Terminare la giornata?</string>
+    <string name="stop_text">La registrazione verrà chiusa e salvata.</string>
+    <string name="keep_going">Continua</string>
+    <string name="records">Record</string>
+    <string name="about">Informazioni</string>
+
+    <!-- Statistiche -->
+    <string name="stat_runs">Discese</string>
+    <string name="stat_lifts">Risalite</string>
+    <string name="stat_vertical">Dislivello</string>
+    <string name="stat_ski_distance">Distanza sci</string>
+    <string name="stat_total_distance">Distanza totale</string>
+    <string name="stat_top_speed">Vel. max</string>
+    <string name="stat_altitude">Quota</string>
+    <string name="stat_max_altitude">Quota max</string>
+    <string name="stat_days">Giornate</string>
+    <string name="stat_on_lifts">Sugli impianti</string>
+    <string name="stat_in_queue">In coda</string>
+    <string name="stat_ski_time">In pista</string>
+    <plurals name="runs_count">
+        <item quantity="one">%d discesa</item>
+        <item quantity="other">%d discese</item>
+    </plurals>
+    <string name="day_summary">%1$s · %2$s · %3$s · max %4$s</string>
+    <string name="time_range">%1$s–%2$s</string>
+
+    <!-- Giornata -->
+    <string name="back">Indietro</string>
+    <string name="share_image">Condividi immagine</string>
+    <string name="export_gpx">Esporta GPX</string>
+    <string name="rename">Rinomina</string>
+    <string name="delete">Elimina</string>
+    <string name="more">Altro</string>
+    <string name="day_times">%1$s · in pista %2$s su %3$s</string>
+    <string name="runs_and_lifts">Discese e risalite</string>
+    <string name="no_runs">Nessuna discesa riconosciuta in questa registrazione.</string>
+    <string name="run_n">Discesa %1$d</string>
+    <string name="lift">Risalita</string>
+    <string name="queue">in coda %1$s</string>
+    <string name="top_speed_short">max %1$s</string>
+    <string name="delete_title">Eliminare la giornata?</string>
+    <string name="delete_text">Il tracciato e le statistiche verranno cancellati definitivamente.</string>
+    <string name="rename_title">Nome della giornata</string>
+    <string name="rename_hint">es. Neve fresca a Cervinia</string>
+    <string name="save">Salva</string>
+    <string name="profile_day">Quota durante la giornata</string>
+    <string name="profile_altitude">Quota</string>
+    <string name="profile_speed">Velocità</string>
+    <string name="pistes_unavailable">Nomi delle piste non disponibili al momento (arrivano da OpenStreetMap).</string>
+    <string name="retry">Riprova</string>
+    <string name="pistes_loading">Cerco i nomi delle piste su OpenStreetMap…</string>
+    <string name="share_footer">Registrato con Snowpaw · gratuito e open source</string>
+
+    <!-- Impianti -->
+    <string name="lift_chair_lift">Seggiovia</string>
+    <string name="lift_gondola">Cabinovia</string>
+    <string name="lift_cable_car">Funivia</string>
+    <string name="lift_drag_lift">Sciovia</string>
+    <string name="lift_t_bar">Ancora</string>
+    <string name="lift_j_bar">Ancora singola</string>
+    <string name="lift_platter">Piattello</string>
+    <string name="lift_rope_tow">Manovia</string>
+    <string name="lift_magic_carpet">Tappeto</string>
+    <string name="lift_mixed_lift">Cabinovia e seggiovia</string>
+
+    <!-- Record -->
+    <string name="records_lifetime">Da sempre</string>
+    <string name="records_personal">Record personali</string>
+    <string name="records_seasons">Stagioni</string>
+    <string name="record_top_speed">Velocità massima</string>
+    <string name="record_most_vertical">Più dislivello in un giorno</string>
+    <string name="record_most_runs">Più discese in un giorno</string>
+    <string name="record_longest_day">Più chilometri in un giorno</string>
+    <string name="records_empty">I tuoi record appariranno qui dopo la prima giornata.</string>
+
+    <!-- Informazioni -->
+    <string name="about_tagline">Traccia gratis le tue giornate sulla neve.</string>
+    <string name="version">Versione %1$s</string>
+    <string name="promise_open">Gratuita e open source (GPL-3.0): tutto il codice è pubblico.</string>
+    <string name="promise_private">Nessun account: le giornate restano sul telefono e nel tuo backup Google.</string>
+    <string name="promise_ads_play">Questa versione mostra un piccolo banner nell\'elenco delle giornate, mai durante la registrazione.</string>
+    <string name="promise_ads_foss">Questa versione non ha pubblicità né librerie Google.</string>
+    <string name="your_data">I tuoi dati</string>
+    <string name="backup_export">Esporta backup</string>
+    <string name="backup_export_text">Salva tutte le giornate in un file.</string>
+    <string name="backup_import">Importa backup</string>
+    <string name="backup_import_text">Aggiungi le giornate da un file di backup di Snowpaw.</string>
+    <string name="backup_done">Backup salvato: %1$d giornate.</string>
+    <string name="import_done">Importate %1$d giornate (%2$d già presenti).</string>
+    <string name="backup_error">Qualcosa è andato storto: %1$s</string>
+    <string name="links">Link</string>
+    <string name="link_source">Codice sorgente su GitHub</string>
+    <string name="link_privacy">Informativa privacy</string>
+    <string name="link_ad_consent">Scelte privacy per la pubblicità</string>
+    <string name="osm_attribution">Mappe e dati delle piste © OpenStreetMap contributors</string>
+
+    <!-- Notifica -->
+    <string name="notification_channel">Registrazione</string>
+    <string name="notification_channel_text">Notifica fissa mentre Snowpaw registra la giornata</string>
+    <string name="notification_title">Snowpaw sta registrando</string>
+    <string name="notification_waiting">In attesa del segnale GPS…</string>
+</resources>

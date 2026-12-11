@@ -1,3 +1,122 @@
 <resources>
-    <string name="app_name">Snowpaw</string>
+    <string name="app_name" translatable="false">Snowpaw</string>
+
+    <!-- Home -->
+    <string name="ready_title">Ready to ski?</string>
+    <string name="ready_text">Start recording and put your phone in your pocket: it works with the screen off too.</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="recording">Recording</string>
+    <string name="waiting_gps">Waiting for GPS…</string>
+    <string name="gps_accuracy">GPS ±%1$d m</string>
+    <string name="gps_ok">GPS ok</string>
+    <string name="current_speed">Speed %1$s</string>
+    <string name="season_title">Season %1$s</string>
+    <string name="days_title">Days</string>
+    <string name="no_days">No days recorded yet. Tap “Start” when you are on the slopes: Snowpaw detects runs and lifts by itself.</string>
+    <string name="permission_title">Location needed</string>
+    <string name="permission_text">Snowpaw needs your precise location to record your runs. You can allow it in the app settings.</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="stop_title">Finish the day?</string>
+    <string name="stop_text">Recording will stop and the day will be saved.</string>
+    <string name="keep_going">Keep going</string>
+    <string name="records">Records</string>
+    <string name="about">About</string>
+
+    <!-- Statistiche -->
+    <string name="stat_runs">Runs</string>
+    <string name="stat_lifts">Lifts</string>
+    <string name="stat_vertical">Vertical</string>
+    <string name="stat_ski_distance">Ski distance</string>
+    <string name="stat_total_distance">Total distance</string>
+    <string name="stat_top_speed">Top speed</string>
+    <string name="stat_altitude">Altitude</string>
+    <string name="stat_max_altitude">Highest point</string>
+    <string name="stat_days">Days</string>
+    <string name="stat_on_lifts">On lifts</string>
+    <string name="stat_in_queue">In line</string>
+    <string name="stat_ski_time">Skiing time</string>
+    <plurals name="runs_count">
+        <item quantity="one">%d run</item>
+        <item quantity="other">%d runs</item>
+    </plurals>
+    <string name="day_summary">%1$s · %2$s · %3$s · top %4$s</string>
+    <string name="time_range">%1$s–%2$s</string>
+
+    <!-- Giornata -->
+    <string name="back">Back</string>
+    <string name="share_image">Share image</string>
+    <string name="export_gpx">Export GPX</string>
+    <string name="rename">Rename</string>
+    <string name="delete">Delete</string>
+    <string name="more">More</string>
+    <string name="day_times">%1$s · skiing %2$s of %3$s</string>
+    <string name="runs_and_lifts">Runs and lifts</string>
+    <string name="no_runs">No runs detected in this recording.</string>
+    <string name="run_n">Run %1$d</string>
+    <string name="lift">Lift</string>
+    <string name="queue">in line %1$s</string>
+    <string name="top_speed_short">top %1$s</string>
+    <string name="delete_title">Delete this day?</string>
+    <string name="delete_text">The track and its statistics will be permanently deleted.</string>
+    <string name="rename_title">Name of the day</string>
+    <string name="rename_hint">e.g. Powder day at Cervinia</string>
+    <string name="save">Save</string>
+    <string name="profile_day">Altitude during the day</string>
+    <string name="profile_altitude">Altitude</string>
+    <string name="profile_speed">Speed</string>
+    <string name="pistes_unavailable">Piste names are not available right now (they come from OpenStreetMap).</string>
+    <string name="retry">Retry</string>
+    <string name="pistes_loading">Looking up piste names on OpenStreetMap…</string>
+    <string name="share_footer">Tracked with Snowpaw · free and open source</string>
+
+    <!-- Impianti -->
+    <string name="lift_chair_lift">Chairlift</string>
+    <string name="lift_gondola">Gondola</string>
+    <string name="lift_cable_car">Cable car</string>
+    <string name="lift_drag_lift">Drag lift</string>
+    <string name="lift_t_bar">T-bar</string>
+    <string name="lift_j_bar">J-bar</string>
+    <string name="lift_platter">Platter lift</string>
+    <string name="lift_rope_tow">Rope tow</string>
+    <string name="lift_magic_carpet">Magic carpet</string>
+    <string name="lift_mixed_lift">Gondola and chairlift</string>
+
+    <!-- Record -->
+    <string name="records_lifetime">All time</string>
+    <string name="records_personal">Personal records</string>
+    <string name="records_seasons">Seasons</string>
+    <string name="record_top_speed">Top speed</string>
+    <string name="record_most_vertical">Most vertical in a day</string>
+    <string name="record_most_runs">Most runs in a day</string>
+    <string name="record_longest_day">Longest ski distance in a day</string>
+    <string name="records_empty">Your records will appear here after your first day.</string>
+
+    <!-- Informazioni -->
+    <string name="about_tagline">Track your ski days for free.</string>
+    <string name="version">Version %1$s</string>
+    <string name="promise_open">Free and open source (GPL-3.0): all the code is public.</string>
+    <string name="promise_private">No account: your days stay on your phone and in your own Google backup.</string>
+    <string name="promise_ads_play">This version shows a small banner in the list of days, never while you are recording.</string>
+    <string name="promise_ads_foss">This version has no ads and no Google libraries.</string>
+    <string name="your_data">Your data</string>
+    <string name="backup_export">Export backup</string>
+    <string name="backup_export_text">Save all your days to a file.</string>
+    <string name="backup_import">Import backup</string>
+    <string name="backup_import_text">Add the days from a Snowpaw backup file.</string>
+    <string name="backup_done">Backup saved: %1$d days.</string>
+    <string name="import_done">Imported %1$d days (%2$d already present).</string>
+    <string name="backup_error">Something went wrong: %1$s</string>
+    <string name="links">Links</string>
+    <string name="link_source">Source code on GitHub</string>
+    <string name="link_privacy">Privacy policy</string>
+    <string name="link_ad_consent">Ad privacy choices</string>
+    <string name="osm_attribution">Maps and piste data © OpenStreetMap contributors</string>
+
+    <!-- Notifica -->
+    <string name="notification_channel">Recording</string>
+    <string name="notification_channel_text">Ongoing notification while Snowpaw records your day</string>
+    <string name="notification_title">Snowpaw is recording</string>
+    <string name="notification_waiting">Waiting for GPS signal…</string>
 </resources>

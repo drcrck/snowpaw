@@ -38,6 +38,8 @@ data class Segment(
     val avgSpeed: Double,
     val topAltitude: Double,
     val bottomAltitude: Double,
+    /** Solo per le risalite: tempo da fermi prima di partire (coda all'impianto), in ms. */
+    val waitMs: Long = 0,
 ) {
     val durationMs: Long get() = endTime - startTime
 }
@@ -57,6 +59,10 @@ data class SessionStats(
     val skiDistance: Double get() = runs.sumOf { it.distance }
     val maxSpeed: Double get() = runs.maxOfOrNull { it.maxSpeed } ?: 0.0
     val skiTimeMs: Long get() = runs.sumOf { it.durationMs }
+    val liftTimeMs: Long get() = lifts.sumOf { it.durationMs }
+    val waitTimeMs: Long get() = lifts.sumOf { it.waitMs }
+    /** La discesa più lunga (distanza), se c'è. */
+    val longestRun: Segment? get() = runs.maxByOrNull { it.distance }
 
     companion object {
         val EMPTY = SessionStats(emptyList(), 0.0, null, null, 0L)
@@ -87,8 +93,16 @@ object SkiAnalyzer {
     const val PIVOT_REFINE_MS = 20_000L
     /** Sotto questa velocità (m/s) si considera fermi. */
     const val STOPPED_SPEED_MS = 0.8
+    /** Mezza finestra per decidere se si è fermi. */
+    const val STOP_WINDOW_MS = 10_000L
+    /** Una sosta più lunga prima di un impianto è una pausa, non una coda. */
+    const val MAX_QUEUE_MS = 30 * 60_000L
     /** Velocità oltre i 200 km/h: errore GPS. */
     const val MAX_PLAUSIBLE_SPEED_MS = 55.0
+    /** Un salto più lungo di così, a velocità impossibile, spezza la traccia. */
+    const val MIN_JUMP_M = 200.0
+    /** Salita oltre la quale si è sicuramente sull'impianto (oltre il rumore della quota GPS). */
+    const val LIFT_CLIMB_M = 8.0
     /** Punti meno precisi di così non contano per la velocità massima. */
     const val MAX_ACCURACY_FOR_SPEED_M = 25f
 
@@ -97,11 +111,6 @@ object SkiAnalyzer {
         val duration = points.last().time - points.first().time
         if (points.size < 2) return SessionStats.EMPTY.copy(durationMs = duration)
 
-        val raw = cleanAltitudes(points)
-        val alt = smoothedAltitudes(points, raw, SMOOTH_HALF_WINDOW_MS)
-        val altLight = smoothedAltitudes(points, raw, LIGHT_SMOOTH_HALF_WINDOW_MS)
-        val speeds = DoubleArray(points.size) { pointSpeed(points, it) }
-
         var totalDistance = 0.0
         for (i in 1 until points.size) {
             if (points[i].time - points[i - 1].time <= MAX_GAP_MS) {
@@ -109,22 +118,40 @@ object SkiAnalyzer {
             }
         }
 
+        // Ogni pezzo di traccia (separato da buchi o salti) si analizza da solo: i filtri sulla quota
+        // non devono "attraversare" un salto.
         val segments = mutableListOf<Segment>()
-        if (!alt[0].isNaN()) {
-            for (chunk in chunks(points)) {
-                val pivots = zigzag(alt, chunk.first, chunk.last)
-                for (k in 0 until pivots.size - 1) {
-                    buildSegment(points, alt, altLight, speeds, chunk, pivots[k], pivots[k + 1])?.let(segments::add)
-                }
+        var maxAlt: Double? = null
+        var minAlt: Double? = null
+        for (chunk in chunks(points)) {
+            val off = chunk.first
+            val sub = points.subList(chunk.first, chunk.last + 1)
+            if (sub.size < 2) continue
+            val raw = cleanAltitudes(sub)
+            if (raw[0].isNaN()) continue
+            val alt = smoothedAltitudes(sub, raw, SMOOTH_HALF_WINDOW_MS)
+            val altLight = smoothedAltitudes(sub, raw, LIGHT_SMOOTH_HALF_WINDOW_MS)
+            val speeds = DoubleArray(sub.size) { pointSpeed(sub, it) }
+            val stopped = stoppedFlags(sub)
+            maxAlt = maxOf(maxAlt ?: Double.NEGATIVE_INFINITY, altLight.max())
+            minAlt = minOf(minAlt ?: Double.POSITIVE_INFINITY, altLight.min())
+
+            val all = sub.indices
+            val pivots = zigzag(alt, all.first, all.last)
+            var lastEnd = 0
+            for (k in 0 until pivots.size - 1) {
+                val seg = buildSegment(sub, alt, altLight, speeds, stopped, all, pivots[k], pivots[k + 1]) ?: continue
+                val wait = if (seg.type == SegmentType.LIFT) queueTime(sub, stopped, lastEnd, seg.startIndex) else 0L
+                segments += seg.copy(startIndex = seg.startIndex + off, endIndex = seg.endIndex + off, waitMs = wait)
+                lastEnd = seg.endIndex
             }
         }
 
-        val known = altLight.filter { !it.isNaN() }
         return SessionStats(
             segments = segments,
             totalDistance = totalDistance,
-            maxAltitude = known.maxOrNull(),
-            minAltitude = known.minOrNull(),
+            maxAltitude = maxAlt,
+            minAltitude = minAlt,
             durationMs = duration,
         )
     }
@@ -168,11 +195,18 @@ object SkiAnalyzer {
     }
 
     /** Intervalli di indici senza buchi più lunghi di [MAX_GAP_MS]. */
+    /** Salto di posizione impossibile (es. primo fix dopo un tunnel o una stazione al chiuso). */
+    private fun isJump(a: TrackPoint, b: TrackPoint, dt: Long): Boolean {
+        val d = distance(a, b)
+        return d > MIN_JUMP_M && d / (dt.coerceAtLeast(1) / 1000.0) > MAX_PLAUSIBLE_SPEED_MS
+    }
+
     private fun chunks(points: List<TrackPoint>): List<IntRange> {
         val out = mutableListOf<IntRange>()
         var start = 0
         for (i in 1 until points.size) {
-            if (points[i].time - points[i - 1].time > MAX_GAP_MS) {
+            val dt = points[i].time - points[i - 1].time
+            if (dt > MAX_GAP_MS || isJump(points[i - 1], points[i], dt)) {
                 out += start until i
                 start = i
             }
@@ -223,6 +257,7 @@ object SkiAnalyzer {
         alt: DoubleArray,
         altLight: DoubleArray,
         speeds: DoubleArray,
+        stopped: BooleanArray,
         chunk: IntRange,
         from: Int,
         to: Int,
@@ -239,8 +274,26 @@ object SkiAnalyzer {
         var e = refine(points, altLight, chunk, to, -sign)
         if (e <= s) return null
         // Togli le soste agli estremi
-        while (s < e && speeds[s + 1] < STOPPED_SPEED_MS) s++
-        while (e > s && speeds[e] < STOPPED_SPEED_MS) e--
+        while (s < e && stopped[s + 1]) s++
+        while (e > s && stopped[e]) e--
+        if (type == SegmentType.LIFT) {
+            // Un impianto sale sempre: la risalita parte dall'ultima sosta (la coda) prima che la quota salga
+            // davvero, e finisce alla prima sosta dopo che ha smesso di salire. Così il tratto in piano fatto
+            // pattinando fino alla partenza non finisce nella risalita.
+            var low = s
+            var c = s
+            while (c < e && altLight[c] <= altLight[low] + LIFT_CLIMB_M) { if (altLight[c] < altLight[low]) low = c; c++ }
+            var k = c
+            while (k > s && !stopped[k]) k--
+            s = if (stopped[k]) min(k + 1, e) else low
+
+            var high = e
+            c = e
+            while (c > s && altLight[c] >= altLight[high] - LIFT_CLIMB_M) { if (altLight[c] > altLight[high]) high = c; c-- }
+            k = c
+            while (k < e && !stopped[k]) k++
+            e = if (stopped[k]) max(k - 1, s) else high
+        }
         if (e <= s) return null
 
         var dist = 0.0
@@ -277,6 +330,38 @@ object SkiAnalyzer {
             topAltitude = top,
             bottomAltitude = bottom,
         )
+    }
+
+    /**
+     * Coda prima di un impianto: la sosta continua subito prima della partenza, a ritroso fino a [from].
+     * Oltre [MAX_QUEUE_MS] non è una coda ma una pausa (pranzo, rifugio) e non si conta.
+     */
+    private fun queueTime(points: List<TrackPoint>, stopped: BooleanArray, from: Int, to: Int): Long {
+        var i = to
+        while (i > from && stopped[i - 1] && points[i].time - points[i - 1].time <= MAX_GAP_MS) i--
+        val ms = points[to].time - points[i].time
+        return if (ms > MAX_QUEUE_MS) 0 else ms
+    }
+
+    /**
+     * Per ogni punto: fermo o in movimento, dalla velocità media sulla posizione in una finestra di ±[STOP_WINDOW_MS].
+     * Più robusto della velocità istantanea del GPS, che da fermi oscilla e a volte supera la soglia.
+     */
+    internal fun stoppedFlags(points: List<TrackPoint>): BooleanArray {
+        val out = BooleanArray(points.size)
+        var lo = 0
+        var hi = 0
+        for (i in points.indices) {
+            val t = points[i].time
+            while (points[lo].time < t - STOP_WINDOW_MS) lo++
+            if (hi < i) hi = i
+            while (hi + 1 < points.size && points[hi + 1].time <= t + STOP_WINDOW_MS) hi++
+            val a = minOf(lo, maxOf(0, i - 1))
+            val b = maxOf(hi, minOf(points.lastIndex, i + 1))
+            val dt = (points[b].time - points[a].time) / 1000.0
+            out[i] = dt <= 0 || distance(points[a], points[b]) / dt < STOPPED_SPEED_MS
+        }
+        return out
     }
 
     /** Indice del massimo (sign = 1) o del minimo (sign = -1) di [alt] entro [PIVOT_REFINE_MS] da [i]. */

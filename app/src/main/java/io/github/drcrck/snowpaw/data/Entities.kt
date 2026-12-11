@@ -26,6 +26,8 @@ data class SessionEntity(
     val maxAltitude: Double? = null,
     val minAltitude: Double? = null,
     val skiTimeMs: Long = 0,
+    /** Nome del comprensorio da OpenStreetMap, se trovato. */
+    val resort: String? = null,
 )
 
 @Entity(

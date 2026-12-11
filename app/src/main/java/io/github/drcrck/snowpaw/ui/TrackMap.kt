@@ -27,13 +27,15 @@ import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Polyline
 
 /**
- * Mappa OpenStreetMap con il tracciato: discese in blu, risalite tratteggiate in grigio,
+ * Mappa OpenStreetMap con il tracciato: discese nel colore della pista, risalite tratteggiate in grigio,
  * il tratto selezionato in arancione (e la mappa ci si centra sopra).
  */
 @Composable
 fun TrackMap(
     points: List<TrackPoint>,
     segments: List<Segment>,
+    /** Colore di ogni tratto (stesso ordine di [segments]). */
+    colors: List<Color>,
     selected: Int?,
     modifier: Modifier = Modifier,
 ) {
@@ -65,7 +67,7 @@ fun TrackMap(
         }
     }
 
-    LaunchedEffect(points, segments, selected) {
+    LaunchedEffect(points, segments, colors, selected) {
         val geo = points.map { GeoPoint(it.lat, it.lon) }
         map.overlays.clear()
 
@@ -84,11 +86,14 @@ fun TrackMap(
             map.overlays += line(0, geo.lastIndex, Color(0x99607D8B), 2f)
             segments.forEachIndexed { i, s ->
                 if (i == selected) return@forEachIndexed
-                if (s.type == SegmentType.LIFT) map.overlays += line(s.startIndex, s.endIndex, TrackColors.lift, 3f, dashed = true)
-                else map.overlays += line(s.startIndex, s.endIndex, TrackColors.run, 4f)
+                val color = colors.getOrElse(i) { TrackColors.run }
+                if (s.type == SegmentType.LIFT) map.overlays += line(s.startIndex, s.endIndex, color, 3f, dashed = true)
+                else map.overlays += line(s.startIndex, s.endIndex, color, 4f)
             }
             selected?.let { segments.getOrNull(it) }?.let { s ->
-                map.overlays += line(s.startIndex, s.endIndex, TrackColors.selected, 6f)
+                // bordo bianco sotto, così il tratto scelto si stacca da qualunque colore di pista
+                map.overlays += line(s.startIndex, s.endIndex, Color.White, 9f)
+                map.overlays += line(s.startIndex, s.endIndex, TrackColors.selected, 5f)
             }
         }
         map.overlays += CopyrightOverlay(context)

@@ -91,8 +91,8 @@ class TrackingService : Service() {
         super.onCreate()
         repo = SnowpawRepository.get(this)
         location = LocationSources.create(this)
-        val channel = NotificationChannel(CHANNEL_ID, "Registrazione", NotificationManager.IMPORTANCE_LOW).apply {
-            description = "Notifica fissa mentre Snowpaw registra la giornata"
+        val channel = NotificationChannel(CHANNEL_ID, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW).apply {
+            description = getString(R.string.notification_channel_text)
             setShowBadge(false)
         }
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
@@ -220,16 +220,17 @@ class TrackingService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val text = if (stats == null) {
-            "In attesa del segnale GPS…"
+            getString(R.string.notification_waiting)
         } else {
-            "${Format.runs(stats.runCount)} · ${Format.meters(stats.verticalDrop)} · max ${Format.speed(stats.maxSpeed)}"
+            resources.getQuantityString(R.plurals.runs_count, stats.runCount, stats.runCount) +
+                " · ${Format.meters(stats.verticalDrop)} · ${getString(R.string.top_speed_short, Format.speed(stats.maxSpeed))}"
         }
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_snowpaw)
-            .setContentTitle("Snowpaw sta registrando")
+            .setContentTitle(getString(R.string.notification_title))
             .setContentText(text)
             .setContentIntent(open)
-            .addAction(0, "Termina", stop)
+            .addAction(0, getString(R.string.stop), stop)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)

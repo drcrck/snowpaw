@@ -6,6 +6,10 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import io.github.drcrck.snowpaw.analysis.Difficulty
+import io.github.drcrck.snowpaw.analysis.Segment
+import io.github.drcrck.snowpaw.analysis.SegmentType
+import io.github.drcrck.snowpaw.analysis.SkiWay
 
 private val Light = lightColorScheme(
     primary = Color(0xFF0B5E91),
@@ -42,5 +46,25 @@ fun SnowpawTheme(content: @Composable () -> Unit) {
 object TrackColors {
     val run = Color(0xFF1E88E5)
     val lift = Color(0xFF78909C)
-    val selected = Color(0xFFE5622B)
+    val selected = Color(0xFFFF9800)
+
+    /** Colore della pista secondo la convenzione europea (verde, blu, rossa, nera). */
+    fun difficulty(d: Difficulty?): Color = when (d) {
+        Difficulty.NOVICE -> Color(0xFF2E7D32)
+        Difficulty.EASY -> Color(0xFF1E88E5)
+        Difficulty.INTERMEDIATE -> Color(0xFFE53935)
+        Difficulty.ADVANCED, Difficulty.EXPERT -> Color(0xFF212121)
+        Difficulty.FREERIDE -> Color(0xFFF9A825)
+        Difficulty.UNKNOWN, null -> run
+    }
+
+    /** Colore di ogni tratto (discesa per difficoltà, risalita grigia). */
+    fun forSegments(segments: List<Segment>, labels: List<SkiWay?>?): List<Color> =
+        segments.mapIndexed { i, s ->
+            if (s.type == SegmentType.LIFT) lift else difficulty(labels?.getOrNull(i)?.difficulty)
+        }
+}
+
+object TrackColorsArgb {
+    const val RUN = 0xFF1E88E5.toInt()
 }
