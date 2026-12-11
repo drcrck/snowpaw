@@ -134,9 +134,9 @@ class OsmSkiData(context: Context) {
         private const val RETRY_DELAY_MS = 4_000L
         private val OVERPASS_URLS = listOf(
             "https://overpass-api.de/api/interpreter",
-            "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
             "https://overpass.kumi.systems/api/interpreter",
             "https://overpass.private.coffee/api/interpreter",
+            "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
         )
     }
 }

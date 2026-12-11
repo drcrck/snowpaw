@@ -1,1 +1,1 @@
-Track your ski days: runs, vertical, speed and a map of every run. No account.
+Track your ski days: runs, piste names, vertical, speed, lift queues.

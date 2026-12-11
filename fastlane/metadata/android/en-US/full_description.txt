@@ -1,29 +1,31 @@
-Snowpaw records your days skiing and snowboarding. Tap "Start", put your phone in your pocket and ski: at the end of the day you'll find every run and every lift, with a map of your day.
-
-The app interface is currently in Italian; English is coming.
+Snowpaw records your days skiing and snowboarding. Tap "Start", put your phone in your pocket and ski: at the end of the day you'll find every run and every lift, with a map and the names of the pistes.
 
 ★ RUNS AND LIFTS DETECTED AUTOMATICALLY
-Snowpaw follows your altitude and knows when you're on a lift and when you're skiing down. For every run you get time, duration, distance, vertical and top speed. Waiting in the lift queue or at the top doesn't count.
+Snowpaw follows your altitude and knows when you're on a lift and when you're skiing down. For every run you get time, duration, distance, vertical and top speed, with altitude and speed charts.
 
-★ DAY AND SEASON STATS
-• Number of runs and total vertical
-• Top speed
-• Ski distance and total distance
-• Highest altitude and actual time on the slopes
-• Season summary: days, runs, vertical, kilometres
+★ PISTE NAMES AND COLORS
+Every run gets the name and color of its piste (green, blue, red, black) and every lift its name, from OpenStreetMap open data.
 
-★ MAP OF YOUR DAY
-Your track on OpenStreetMap: runs in blue, lifts dashed. Tap a run to highlight it on the map.
+★ HOW LONG YOU WAIT IN LINE
+Queue time before every lift, and the day's totals: time skiing, on lifts and in line.
+
+★ STATS, SEASONS AND RECORDS
+• Runs, vertical, top speed, distance, highest point
+• Season summary and all-time totals
+• Your records: top speed, most vertical, most runs, longest distance in a day
+
+★ SHARE YOUR DAY
+An image with your track and stats, ready for WhatsApp and Instagram. Or a GPX file for Strava, Google Earth and Komoot.
 
 ★ WORKS WITH THE SCREEN OFF
 Recording continues in your pocket, with a notification to stop it at any time.
 
 ★ YOUR DATA IS YOURS
-• No account, no ads, no tracking
-• Your days stay on your phone and are included in your device's Google backup
-• Export any day as GPX for Strava, Google Earth, Komoot and other apps
+• No account: your days stay on your phone and in your device's Google backup
+• Full backup to a file, in an open format, to import on another phone
 
-★ OPEN SOURCE
+★ FREE AND OPEN SOURCE
 All the code is public on GitHub: https://github.com/drcrck/snowpaw
+This version shows a small ad banner in the list of days, never while recording. An ad-free version is also available on GitHub.
 
 Snowpaw is in beta: bug reports and ideas are welcome on GitHub.

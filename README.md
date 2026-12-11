@@ -22,34 +22,59 @@
 
 - **GPS recording** in a foreground service: works with the screen off, with a notification to stop it.
 - **Runs and lifts detected automatically** from the altitude profile, each with duration, distance, vertical and top speed.
-- **Map** of the day on OpenStreetMap: runs in blue, lifts dashed; tap a run to highlight it and zoom in.
-- **History**: every day and a season summary (days, runs, vertical, distance, top speed).
-- **GPX export** to Strava, Google Earth, Komoot and friends.
-- **Backup** through Android Auto Backup to the user's Google account. No server.
+- **Piste and lift names** with difficulty colors (green, blue, red, black, freeride) and the **resort name**, from
+  OpenStreetMap data through the Overpass API. Downloaded once per day when you open it, then cached.
+- **Lift queues**: time in line before every lift, plus the day's time skiing, on lifts and in line.
+- **Map** of the day on OpenStreetMap; tap a run to highlight it and zoom in.
+- **Charts**: altitude for the whole day; altitude and speed along the selected run.
+- **History, seasons and records**: season summary, all-time totals and personal bests.
+- **Share** a 1080×1350 image of the day (track and stats, drawn on the phone), or a **GPX** file.
+- **Backup** through Android Auto Backup to the user's Google account, plus a **full backup to a file** in an open
+  format (gzipped JSON, see `BackupFile.kt`) that can be imported on another phone. No server.
+- English and Italian.
 
-The interface is in Italian for now.
+## Two versions
+
+| | `foss` | `play` |
+|---|---|---|
+| Location | Android `LocationManager` (GPS) | Google Play services Fused Location |
+| Ads | none | one AdMob banner in the list of days and in the day detail, never while recording, with Google's consent form (UMP) |
+| Google libraries | none | Play services location, Mobile Ads, UMP |
+
+Everything else is the same code. The `play` build is the one published on Google Play.
 
 ## How runs are detected
 
 `SkiAnalyzer` is plain Kotlin and covered by unit tests:
 
-1. A 5-point median filter removes isolated altitude spikes, then a ±10 s moving average smooths the GPS noise.
-2. A zig-zag filter finds the turning points: a new one is confirmed only when the altitude moves at least 15 m away from the last extreme, so small bumps inside a run don't split it.
-3. Every leg between two turning points that drops at least 30 m is a run; one that climbs as much is a lift.
-4. Each turning point is moved to the true top or bottom on a lightly smoothed altitude (±4 s), and stops at both ends (lift queue, break at the top) are trimmed.
-5. A gap longer than 5 minutes in the track (lost signal, lunch) closes the current leg.
+1. The track is split where there's a gap longer than 5 minutes or an impossible jump in position
+   (first fix after a tunnel or an indoor station). Each piece is analysed on its own.
+2. A 5-point median filter removes isolated altitude spikes, then a ±10 s moving average smooths the GPS noise.
+3. A zig-zag filter finds the turning points: a new one is confirmed only when the altitude moves at least 15 m away
+   from the last extreme, so small bumps inside a run don't split it.
+4. Every leg between two turning points that drops at least 30 m is a run; one that climbs as much is a lift.
+5. Each turning point is moved to the true top or bottom on a lightly smoothed altitude (±4 s). Stops at both ends
+   are trimmed; "stopped" means moving less than 0.8 m/s on average over ±10 s of positions, which is steadier than
+   the GPS speed. A lift starts at the end of the queue, before the altitude really climbs.
+6. The queue is the stop right before a lift. A stop longer than 30 minutes is a break (lunch), not a queue.
 
 Top speed is the highest 3-point median, so a single GPS spike doesn't count.
+
+`PisteMatcher` (also plain Kotlin and tested) samples up to 30 points of a run, lets each one vote for the nearest
+piste within 50 m (lifts: 40 m) and picks the winner if it has at least 30% of the votes. Pieces of the same piste
+vote together by name.
 
 ## Project layout
 
 | Path | What's inside |
 |---|---|
-| `analysis/` | `SkiAnalyzer`: runs, lifts and day statistics |
+| `analysis/` | `SkiAnalyzer` (runs, lifts, queues, day statistics) and `PisteMatcher` |
 | `tracking/` | `TrackingService` (foreground, `location` type) and the live state shared with the UI |
-| `data/` | Room database (`sessions`, `points`) and `SnowpawRepository`, the single access point to the data |
-| `export/` | GPX 1.1 writer |
-| `ui/` | Jetpack Compose screens: home, day detail, map (osmdroid) |
+| `location/` | `LocationSource`, implemented per flavor (`src/foss`, `src/play`) |
+| `data/` | Room database (`sessions`, `points`), `SnowpawRepository` and `OsmSkiData` (Overpass download and cache) |
+| `export/` | GPX 1.1 writer, backup file, share image |
+| `ads/` | `Ads`: AdMob + UMP in `src/play`, a no-op in `src/foss` |
+| `ui/` | Jetpack Compose screens: home, day detail, records, about; map (osmdroid) and charts |
 
 ## Install
 
@@ -61,11 +86,15 @@ for the release checklist and [PRIVACY.md](PRIVACY.md) for the privacy policy.
 Requires JDK 17+ and the Android SDK (compileSdk 36).
 
 ```
-./gradlew testDebugUnitTest   # unit tests for run detection
-./gradlew assembleDebug       # APK in app/build/outputs/apk/debug/
+./gradlew testFossDebugUnitTest   # unit tests
+./gradlew assembleFossDebug       # ad-free APK in app/build/outputs/apk/foss/debug/
+./gradlew assemblePlayDebug       # Play version, with Google's test ad units
 ```
 
-To test the backup right away:
+The real AdMob IDs go in an untracked `ads.properties` (see `ads.properties.example`); without it the `play`
+build uses Google's test IDs.
+
+To test the Android backup right away:
 
 ```
 adb shell bmgr backupnow io.github.drcrck.snowpaw
@@ -73,10 +102,11 @@ adb shell bmgr backupnow io.github.drcrck.snowpaw
 
 ## Roadmap
 
-- Barometer altitude where available (more precise than GPS)
+- Live map while recording
+- Edit a day (merge or split runs, fix a wrong segment)
+- Ski touring: climbs without lifts
 - Optional account with cloud sync
-- Resort and piste names from OpenStreetMap
 
 ## License
 
-[GPL-3.0](LICENSE). Map data © OpenStreetMap contributors.
+[GPL-3.0](LICENSE). Map and piste data © OpenStreetMap contributors (ODbL).

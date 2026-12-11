@@ -1,27 +1,31 @@
-Snowpaw registra le tue giornate sugli sci e sullo snowboard. Premi "Inizia", metti il telefono in tasca e scia: a fine giornata trovi ogni discesa e ogni risalita, con la mappa del percorso.
+Snowpaw registra le tue giornate sugli sci e sullo snowboard. Premi "Inizia", metti il telefono in tasca e scia: a fine giornata trovi ogni discesa e ogni risalita, con la mappa e i nomi delle piste.
 
 ★ DISCESE E RISALITE RICONOSCIUTE DA SOLE
-Snowpaw segue la quota e capisce quando sei sull'impianto e quando scendi. Per ogni discesa vedi orario, durata, distanza, dislivello e velocità massima. Le soste in coda e in cima non vengono conteggiate.
+Snowpaw segue la quota e capisce quando sei sull'impianto e quando scendi. Per ogni discesa vedi orario, durata, distanza, dislivello e velocità massima, con i grafici di quota e velocità.
 
-★ STATISTICHE DELLA GIORNATA E DELLA STAGIONE
-• Numero di discese e dislivello totale
-• Velocità massima
-• Distanza sciata e distanza totale
-• Quota massima e tempo effettivo in pista
-• Riepilogo della stagione: giornate, discese, dislivello, chilometri
+★ NOMI E COLORI DELLE PISTE
+Ogni discesa prende il nome e il colore della pista (verde, blu, rossa, nera) e ogni risalita il nome dell'impianto, dai dati aperti di OpenStreetMap.
 
-★ MAPPA DEL PERCORSO
-Il tracciato su OpenStreetMap: discese in blu, risalite tratteggiate. Tocca una discesa per evidenziarla sulla mappa.
+★ QUANTO TEMPO PASSI IN CODA
+Il tempo in coda prima di ogni impianto, e il totale della giornata: tempo in pista, sugli impianti, in coda.
+
+★ STATISTICHE, STAGIONI E RECORD
+• Discese, dislivello, velocità massima, chilometri, quota massima
+• Riepilogo della stagione e totali di sempre
+• I tuoi record: velocità, più dislivello, più discese, più chilometri in un giorno
+
+★ CONDIVIDI LA GIORNATA
+Un'immagine con il tracciato e le statistiche, pronta per WhatsApp e Instagram. O il file GPX per Strava, Google Earth e Komoot.
 
 ★ FUNZIONA A SCHERMO SPENTO
 La registrazione continua in tasca, con una notifica da cui puoi terminarla in qualsiasi momento.
 
 ★ I TUOI DATI SONO TUOI
-• Nessun account, nessuna pubblicità, nessun tracciamento
-• Le giornate restano sul telefono e sono incluse nel backup Google del tuo dispositivo
-• Esporta ogni giornata in GPX per Strava, Google Earth, Komoot e altre app
+• Nessun account: le giornate restano sul telefono e nel backup Google del tuo dispositivo
+• Backup completo su file, in un formato aperto, da importare su un altro telefono
 
-★ OPEN SOURCE
+★ GRATUITA E OPEN SOURCE
 Tutto il codice è pubblico su GitHub: https://github.com/drcrck/snowpaw
+Questa versione mostra un piccolo banner pubblicitario nell'elenco delle giornate, mai durante la registrazione. Su GitHub trovi anche la versione senza pubblicità.
 
 Snowpaw è in beta: segnalazioni e suggerimenti sono benvenuti su GitHub.

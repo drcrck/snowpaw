@@ -7,7 +7,8 @@ Play Console.
 
 | Cosa | Dove |
 |---|---|
-| Bundle firmato con la chiave di caricamento | `release/snowpaw-<versione>-beta.aab` (non su git) |
+| Bundle firmato con la chiave di caricamento (versione `play`) | `release/snowpaw-<versione>-beta.aab` (non su git) |
+| ID AdMob reali (app e banner) | `ads.properties` (non su git; modello in `ads.properties.example`) |
 | Chiave di caricamento | `keystore/snowpaw-upload.jks` + password in `keystore.properties` (non su git: **fanne una copia di sicurezza**, senza non potrai pubblicare aggiornamenti finché Google non la reimposta) |
 | Icona 512×512 | `fastlane/metadata/android/<lingua>/images/icon.png` |
 | Grafica in evidenza 1024×500 | `fastlane/metadata/android/<lingua>/images/featureGraphic.png` |
@@ -20,11 +21,16 @@ Gli screenshot usano giornate dimostrative generate (non registrate dal vivo).
 ## Creare la build
 
 ```
-./gradlew bundleRelease
+./gradlew bundlePlayRelease
 ```
 
-Il bundle esce in `app/build/outputs/bundle/release/app-release.aab`. Prima di ogni nuova versione aumenta
-`versionCode` (e `versionName`) in `app/build.gradle.kts`.
+Il bundle esce in `app/build/outputs/bundle/playRelease/app-play-release.aab`. Su Google Play va solo la
+versione `play`; la `foss` (senza pubblicità né librerie Google) si distribuisce come APK su GitHub.
+Prima di ogni nuova versione aumenta `versionCode` (e `versionName`) in `app/build.gradle.kts`.
+
+Senza `ads.properties` la build usa gli ID di test di Google: prima di caricare su Play crea l'app e il
+blocco annunci banner in AdMob e metti gli ID reali in `ads.properties`. Nella console AdMob collega l'app
+alla scheda Play e attiva il **messaggio GDPR** (Privacy e messaggi): l'app lo mostra tramite UMP.
 
 ## Passi nella Play Console
 
@@ -43,7 +49,10 @@ Il bundle esce in `app/build/outputs/bundle/release/app-release.aab`. Prima di o
 
 **Accesso all'app**: tutte le funzionalità sono disponibili senza credenziali.
 
-**Annunci**: l'app non contiene annunci.
+**Annunci**: **Sì**, l'app contiene annunci (un banner AdMob nella versione Play).
+
+**ID pubblicità**: **Sì**, l'app usa l'ID pubblicità (libreria Google Mobile Ads), finalità *Pubblicità o
+marketing*.
 
 **Autorizzazioni per i servizi in primo piano** (obbligatorio per `FOREGROUND_SERVICE_LOCATION`):
 - Tipo: *Posizione*
@@ -52,16 +61,22 @@ Il bundle esce in `app/build/outputs/bundle/release/app-release.aab`. Prima di o
 - Serve un **video** (anche non in elenco su YouTube) che mostri: tocco su *Inizia*, la notifica fissa,
   la registrazione che prosegue a schermo spento, *Termina* dalla notifica o dall'app.
 
-**Sicurezza dei dati** (proposta prudente: verificala tu prima di inviare):
-- Raccolta dati: **Sì**, per via dei server delle mappe che ricevono l'area visualizzata.
-  - *Posizione → Posizione approssimativa*: raccolta, **non condivisa** (i server di mappe e Google Play
-    services sono fornitori di servizi), trattamento **effimero**, raccolta **non facoltativa** per vedere
-    la mappa, finalità: *Funzionalità dell'app*.
+**Sicurezza dei dati** (proposta: verificala tu prima di inviare; la parte AdMob segue la
+[guida di Google](https://developers.google.com/admob/android/privacy/play-data-disclosure)):
+- Raccolta dati: **Sì**.
+  - *Posizione → Posizione approssimativa*: raccolta e **condivisa** (AdMob ricava la posizione approssimativa
+    dall'IP; anche i server di mappe e Overpass ricevono l'area della giornata), raccolta **non facoltativa**;
+    finalità: *Funzionalità dell'app*, *Pubblicità o marketing*.
   - *Posizione → Posizione precisa*: resta sul dispositivo (non va dichiarata come raccolta); se Google
     obietta per via del backup, dichiarala raccolta, non condivisa, finalità *Funzionalità dell'app*.
-- Dati criptati in transito: **Sì** (mappe via HTTPS, backup Google criptato).
+  - *Identificatori dispositivo o di altro tipo* (ID pubblicità): raccolti e **condivisi**, finalità
+    *Pubblicità o marketing*, *Analisi*, *Prevenzione delle frodi, sicurezza e conformità*.
+  - *Attività nell'app → Interazioni con l'app* (impressioni e clic degli annunci): raccolte e condivise,
+    stesse finalità.
+  - *Informazioni e prestazioni dell'app → Diagnostica*: raccolte da AdMob, finalità *Analisi*.
+- Dati criptati in transito: **Sì** (mappe, Overpass e annunci via HTTPS, backup Google criptato).
 - Possibilità di chiedere l'eliminazione: **Sì**: eliminando una giornata o disinstallando l'app; nessun
-  dato sta su server dello sviluppatore.
+  dato sta su server dello sviluppatore. I dati pubblicitari sono gestiti da Google.
 
 **Classificazione dei contenuti**: categoria *Utilità, produttività, comunicazione o altro*; risposte tutte
 "No" (nessuna violenza, contenuti per adulti, interazione tra utenti, condivisione della posizione con
@@ -77,5 +92,4 @@ No (traccia un'attività sportiva ma non dati sanitari).
 ## Prima di andare in produzione
 
 - Provare in pista più giornate e tarare le soglie di `SkiAnalyzer` se servono.
-- Tradurre l'interfaccia in inglese (oggi è solo in italiano).
-- Valutare un nome che non si confonda con app esistenti dal nome simile.
+- Inserire gli ID AdMob reali e verificare il modulo di consenso su un telefono in Italia.
