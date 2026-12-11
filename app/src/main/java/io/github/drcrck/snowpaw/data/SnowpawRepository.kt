@@ -58,7 +58,13 @@ class SnowpawRepository private constructor(private val dao: SessionDao) {
 
     /** Chiude le registrazioni rimaste aperte dopo un arresto anomalo dell'app. */
     suspend fun finalizeOrphans() {
-        dao.openSessions().forEach { finishSession(it.id) }
+        dao.openSessions().forEach {
+            // una giornata rimasta aperta: il servizio è stato ucciso senza riavviarsi
+            val result = finishSession(it.id)
+            io.github.drcrck.snowpaw.util.DiagLog.log(
+                "SVC", "orphan session ${it.id} closed at app start: ${result.session?.let { s -> "${s.runCount} runs" } ?: "discarded ${result.discarded}"}",
+            )
+        }
     }
 
     suspend fun delete(id: Long) = dao.deleteSession(id)

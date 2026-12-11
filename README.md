@@ -21,6 +21,7 @@
 ## Features
 
 - **GPS recording** in a foreground service: works with the screen off. The lock-screen notification shows what you are doing (on a lift, skiing, no GPS) and the day so far.
+- **Beta diagnostic log**: on-device technical log (GPS quality, detected runs and lifts, pauses, battery, crashes; no positions), sent only by email when you tap "Send beta log" in About. Set `diag.email` in `local.properties` to prefill the recipient.
 - **Pause** for lunch at the hut: GPS drops to one position a minute to save battery, and recording resumes by itself when you move off.
 - **Glance view**: the run in progress (vertical so far, speed now) or the last run in large type, the day underneath. Pull the panel up for every number: this run, last run (vertical, top and average speed, length, time) and the day (lifts, time on lifts and in line, altitude); pull it down for the big map. The app remembers your choice. Recordings under 5 minutes with no runs, or with no GPS at all, are not kept, and the app says so before you stop.
 - **Runs and lifts detected automatically** from the altitude profile, each with duration, distance, vertical and top speed.

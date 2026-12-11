@@ -36,8 +36,10 @@ android {
         applicationId = "io.github.drcrck.snowpaw"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.4.2"
+        versionCode = 8
+        versionName = "0.4.3"
+        // indirizzo a cui "Invia log beta" propone di scrivere: in local.properties (diag.email), mai nel repository
+        buildConfigField("String", "DIAG_EMAIL", "\"${localProps("local.properties").getProperty("diag.email", "")}\"")
     }
 
     signingConfigs {

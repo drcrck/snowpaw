@@ -19,6 +19,8 @@ import io.github.drcrck.snowpaw.MainActivity
 import io.github.drcrck.snowpaw.R
 import io.github.drcrck.snowpaw.analysis.Activity
 import io.github.drcrck.snowpaw.analysis.SessionStats
+import io.github.drcrck.snowpaw.analysis.SegmentType
+import io.github.drcrck.snowpaw.util.DiagLog
 import io.github.drcrck.snowpaw.analysis.SkiAnalyzer
 import io.github.drcrck.snowpaw.analysis.TrackPoint
 import io.github.drcrck.snowpaw.data.SnowpawRepository
@@ -115,6 +117,18 @@ class TrackingService : Service() {
     private var sinceAnalysis = 0
     private var lastStats: SessionStats? = null
 
+    // Log di diagnosi: contatori del GPS, azzerati ogni minuto (solo dal consumer, più la lettura del ticker)
+    private var fixesIn = 0
+    private var fixesInaccurate = 0
+    private var fixesStale = 0
+    private var fixesSaved = 0
+    private var fixesZeroSpeed = 0
+    private var accuracySum = 0.0
+    private var lastFixAtMs = 0L
+    private var loggedSegments = 0
+    private var loggedActivity: Activity? = null
+    private var carBlockLogged = false
+
     // Pausa: cambiata solo sul thread principale
     @Volatile private var paused = false
     private var pauseAnchor: TrackPoint? = null
@@ -134,6 +148,7 @@ class TrackingService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        DiagLog.log("SVC", "onStartCommand action=${intent?.action?.substringAfterLast('.') ?: "null (restart by system)"} running=$running")
         when (intent?.action) {
             ACTION_STOP -> {
                 stopTracking()
@@ -149,6 +164,7 @@ class TrackingService : Service() {
             }
         }
         if (!hasLocationPermission(this)) {
+            DiagLog.log("SVC", "no location permission: stopping")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -173,6 +189,9 @@ class TrackingService : Service() {
             points.clear()
             points.addAll(repo.points(sessionId))
             lastSaved = points.lastOrNull()
+            DiagLog.log("SVC", if (open != null) "resumed session $sessionId with ${points.size} points" else "new session $sessionId")
+            DiagLog.battery(this@TrackingService)
+            loggedSegments = SkiAnalyzer.analyze(points).segments.size
             TrackingState.set(
                 LiveState(
                     recording = true,
@@ -191,7 +210,11 @@ class TrackingService : Service() {
             // la notifica deve dire "nessun segnale" o il tempo di pausa anche quando non arrivano punti
             // nello scope del servizio: un figlio infinito di beginJob bloccherebbe stopTracking()
             ticker = scope.launch {
+                var ticks = 1
                 while (true) {
+                    if (ticks % 2 == 0) logGpsMinute()
+                    if (ticks % 30 == 0) DiagLog.battery(this@TrackingService)
+                    ticks++
                     delay(NOTIFY_TICK_MS)
                     notifyState()
                 }
@@ -202,6 +225,8 @@ class TrackingService : Service() {
     /** Pausa (pranzo in baita): GPS al minimo. Si chiama sul thread principale. */
     private fun setPaused(value: Boolean, auto: Boolean = false) {
         if (!running || paused == value) return
+        DiagLog.log("PAUSE", if (value) "paused by user" else if (auto) "auto-resumed (moved off)" else "resumed by user")
+        carBlockLogged = false
         paused = value
         val now = System.currentTimeMillis()
         if (value) {
@@ -223,12 +248,20 @@ class TrackingService : Service() {
     private fun requestUpdates() {
         try {
             location.start(if (paused) PAUSE_INTERVAL_MS else INTERVAL_MS) { p -> channel?.trySend(p) }
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
+            DiagLog.log("SVC", "location permission revoked: ${e.message}")
             stopTracking()
         }
     }
 
     private suspend fun handle(p: TrackPoint) {
+        val nowMs = System.currentTimeMillis()
+        if (lastFixAtMs > 0 && nowMs - lastFixAtMs > STALE_FIX_MS && !paused) {
+            DiagLog.log("GPS", "gap ${(nowMs - lastFixAtMs) / 1000} s without fixes, back with accuracy ${p.accuracy?.let { "%.0f m".format(it) } ?: "?"}")
+        }
+        lastFixAtMs = nowMs
+        fixesIn++
+        p.accuracy?.let { accuracySum += it }
         TrackingState.update { it.copy(lastFix = p, lastFixAt = System.currentTimeMillis()) }
         // ripartenza dopo la baita: ci si è allontanati, quindi la pausa è finita anche senza toccare nulla
         val anchor = pauseAnchor
@@ -241,21 +274,29 @@ class TrackingService : Service() {
             pausePrev = p
             val movedOff = SkiAnalyzer.distance(anchor, p) > RESUME_DISTANCE_M || climb > RESUME_CLIMB_M
             if (movedOff && speed < CAR_SPEED_MS) {
+                DiagLog.log("PAUSE", "moved off: %.0f m, climb %.0f m, speed %.1f km/h".format(SkiAnalyzer.distance(anchor, p), climb, speed * 3.6))
                 withContext(Dispatchers.Main) { setPaused(false, auto = true) }
+            } else if (movedOff && !carBlockLogged) {
+                carBlockLogged = true
+                DiagLog.log("PAUSE", "moved off but at car speed %.0f km/h: staying paused".format(speed * 3.6))
             }
         }
-        if ((p.accuracy ?: 0f) > MAX_ACCURACY_M) return
+        if ((p.accuracy ?: 0f) > MAX_ACCURACY_M) { fixesInaccurate++; return }
         // posizione rimasta in memoria dal GPS, non attuale
-        if (System.currentTimeMillis() - p.time > STALE_FIX_MS) return
+        if (System.currentTimeMillis() - p.time > STALE_FIX_MS) { fixesStale++; return }
         val last = lastSaved
         if (last != null) {
             if (p.time <= last.time) return
             val moved = SkiAnalyzer.distance(last, p)
             if (moved < MIN_MOVE_M && p.time - last.time < STATIONARY_SAVE_MS) return
         }
+        if (p.speed == 0f && last != null && p.time > last.time &&
+            SkiAnalyzer.distance(last, p) / ((p.time - last.time) / 1000.0) > 3.0
+        ) fixesZeroSpeed++
         repo.addPoint(sessionId, p)
         points += p
         lastSaved = p
+        fixesSaved++
 
         if (++sinceAnalysis >= ANALYZE_EVERY || points.size <= ANALYZE_EVERY) {
             sinceAnalysis = 0
@@ -264,6 +305,7 @@ class TrackingService : Service() {
             TrackingState.update { it.copy(stats = stats, track = track, pointCount = points.size) }
             lastStats = stats
             activity = SkiAnalyzer.currentActivity(points)
+            logAnalysis(stats)
             notifyState()
         } else {
             TrackingState.update { it.copy(pointCount = points.size) }
@@ -286,7 +328,16 @@ class TrackingService : Service() {
             channel?.close()
             channel = null
             consumer?.join()
-            if (sessionId != 0L) TrackingState.finished(repo.finishSession(sessionId))
+            if (sessionId != 0L) {
+                val result = repo.finishSession(sessionId)
+                DiagLog.log(
+                    "SVC",
+                    result.session?.let { "day saved: ${it.runCount} runs, ${it.verticalDrop.toInt()} m, ${points.size} points" }
+                        ?: "day discarded: ${result.discarded} (${points.size} points)",
+                )
+                DiagLog.battery(this@TrackingService)
+                TrackingState.finished(result)
+            }
             sessionId = 0L
             points.clear()
             TrackingState.set(LiveState())
@@ -297,7 +348,51 @@ class TrackingService : Service() {
         }
     }
 
+    /** Riepilogo del GPS dell'ultimo minuto (chiamato dal ticker). */
+    private fun logGpsMinute() {
+        val n = fixesIn
+        DiagLog.log(
+            "GPS",
+            "last min: fixes=$n saved=$fixesSaved inaccurate=$fixesInaccurate stale=$fixesStale zeroSpeedMoving=$fixesZeroSpeed " +
+                "avgAcc=${if (n > 0) "%.0f m".format(accuracySum / n) else "-"} paused=$paused points=${points.size}",
+        )
+        fixesIn = 0; fixesSaved = 0; fixesInaccurate = 0; fixesStale = 0; fixesZeroSpeed = 0; accuracySum = 0.0
+    }
+
+    /** Cambi di attività e nuove discese/risalite riconosciute, per confrontarle con quello che è successo davvero. */
+    private fun logAnalysis(stats: SessionStats) {
+        if (activity != loggedActivity) {
+            DiagLog.log("ACT", "${loggedActivity ?: "-"} -> ${activity ?: "-"}")
+            loggedActivity = activity
+        }
+        if (stats.segments.size < loggedSegments) {
+            DiagLog.log("SEG", "re-analysis: ${loggedSegments} -> ${stats.segments.size} segments")
+        }
+        stats.segments.drop(loggedSegments.coerceAtMost(stats.segments.size)).forEach { s ->
+            val kind = if (s.type == SegmentType.RUN) "RUN" else "LIFT"
+            DiagLog.log(
+                "SEG",
+                "$kind ${s.vertical.toInt()} m in ${s.durationMs / 1000} s, ${s.distance.toInt()} m, " +
+                    "max %.0f km/h avg %.0f km/h".format(s.maxSpeed * 3.6, s.avgSpeed * 3.6) +
+                    if (s.type == SegmentType.LIFT) ", wait ${s.waitMs / 1000} s" else "",
+            )
+        }
+        loggedSegments = stats.segments.size
+    }
+
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        DiagLog.log("SVC", "app swiped away from recents (running=$running)")
+        super.onTaskRemoved(rootIntent)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onLowMemory() {
+        DiagLog.log("SVC", "low memory")
+        super.onLowMemory()
+    }
+
     override fun onDestroy() {
+        DiagLog.log("SVC", "onDestroy running=$running")
         location.stop()
         scope.cancel()
         super.onDestroy()

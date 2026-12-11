@@ -184,4 +184,10 @@
     <string name="today">Today</string>
     <string name="stat_skied">Skied</string>
     <string name="just_paused">Just paused</string>
+    <string name="beta_section">Beta</string>
+    <string name="beta_mode">Beta mode: diagnostic log</string>
+    <string name="beta_mode_text">Records how GPS, analysis and battery behave during the day, to improve Snowpaw. No positions, stays on your phone until you send it. Negligible battery use.</string>
+    <string name="beta_send">Send beta log</string>
+    <string name="beta_send_text">By email, as an attachment (%1$s)</string>
+    <string name="beta_mail_body">Snowpaw diagnostic log attached. Notes on the day (runs, lifts, problems):\n\n</string>
 </resources>

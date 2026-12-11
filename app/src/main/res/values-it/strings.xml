@@ -182,4 +182,10 @@
     <string name="today">Oggi</string>
     <string name="stat_skied">Sciati</string>
     <string name="just_paused">Appena in pausa</string>
+    <string name="beta_section">Beta</string>
+    <string name="beta_mode">Modalità beta: log di diagnosi</string>
+    <string name="beta_mode_text">Registra come si comportano GPS, analisi e batteria durante la giornata, per migliorare Snowpaw. Niente posizioni, resta nel telefono finché non lo invii. Consumo di batteria trascurabile.</string>
+    <string name="beta_send">Invia log beta</string>
+    <string name="beta_send_text">Per email, come allegato (%1$s)</string>
+    <string name="beta_mail_body">In allegato il log di diagnosi di Snowpaw. Note sulla giornata (discese, impianti, problemi):\n\n</string>
 </resources>

@@ -21,6 +21,11 @@ There are two versions of the app, built from the same code:
   They are deleted when you delete a day, uninstall the app or clear its data.
 - **The developer receives no data.** The app has no account, no analytics, no crash reporting and no
   server of its own.
+- **Diagnostic log (beta).** While the app is in beta it keeps a technical log on your device: how
+  many GPS fixes arrived and how accurate they were, runs and lifts detected, pauses, battery level and
+  temperature, phone model and Android version, and any crash. It contains **no positions**. It never
+  leaves the phone on its own: only if you tap "Send beta log", which opens your email app with the file
+  attached, and you choose to send it. You can turn it off in About → Beta; it is capped at a few MB.
 
 ## Where data can leave your device
 
@@ -81,6 +86,12 @@ Esistono due versioni dell'app, costruite dallo stesso codice:
   Vengono cancellati quando elimini una giornata, disinstalli l'app o ne cancelli i dati.
 - **Lo sviluppatore non riceve alcun dato.** L'app non ha account, statistiche d'uso, segnalazione degli
   arresti anomali né un server proprio.
+- **Log di diagnosi (beta).** Finché l'app è in beta tiene sul telefono un registro tecnico: quante
+  posizioni GPS sono arrivate e con che precisione, discese e risalite riconosciute, pause, livello e
+  temperatura della batteria, modello del telefono e versione di Android, eventuali arresti anomali.
+  **Non contiene posizioni.** Non esce mai dal telefono da solo: solo se tocchi "Invia log beta", che apre
+  la tua app di posta con il file allegato, e decidi tu di inviarlo. Si spegne in Informazioni → Beta;
+  occupa al massimo pochi MB.
 
 ## Quando i dati possono uscire dal dispositivo
 

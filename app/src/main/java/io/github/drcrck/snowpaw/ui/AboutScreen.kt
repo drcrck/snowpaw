@@ -16,6 +16,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.BatteryChargingFull
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
+import android.os.Build
+import android.text.format.Formatter
+import io.github.drcrck.snowpaw.util.DiagLog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
@@ -61,6 +74,8 @@ fun AboutScreen(vm: MainViewModel, onBack: () -> Unit) {
     val batteryOk = remember(lifecycleState) { Battery.isUnrestricted(context) }
     val activity = context as? Activity
     val scope = rememberCoroutineScope()
+    var betaOn by remember { mutableStateOf(DiagLog.isEnabled()) }
+    val logSize = remember(lifecycleState, betaOn) { DiagLog.sizeBytes() }
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
     fun open(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
 
@@ -128,6 +143,33 @@ fun AboutScreen(vm: MainViewModel, onBack: () -> Unit) {
                     stringResource(if (ok) R.string.battery_row_ok else R.string.battery_row_restricted),
                 ) { Battery.openSettings(context) }
             }
+            item { Section(stringResource(R.string.beta_section)) }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.beta_mode)) },
+                    supportingContent = { Text(stringResource(R.string.beta_mode_text)) },
+                    leadingContent = { Icon(Icons.Filled.BugReport, null) },
+                    trailingContent = { Switch(checked = betaOn, onCheckedChange = null) },
+                    modifier = Modifier.toggleable(value = betaOn, role = Role.Switch) {
+                        betaOn = it
+                        DiagLog.setEnabled(context, it)
+                    },
+                )
+            }
+            if (betaOn || logSize > 0) {
+                item {
+                    Row(
+                        Icons.Filled.Email,
+                        stringResource(R.string.beta_send),
+                        stringResource(R.string.beta_send_text, Formatter.formatShortFileSize(context, logSize)),
+                    ) {
+                        scope.launch {
+                            val file = withContext(Dispatchers.IO) { DiagLog.export(context) }
+                            if (file != null) mailLog(context, file)
+                        }
+                    }
+                }
+            }
             item { Section(stringResource(R.string.links)) }
             item { Row(Icons.Filled.Code, stringResource(R.string.link_source), SOURCE_URL) { open(SOURCE_URL) } }
             item { Row(Icons.Filled.Policy, stringResource(R.string.link_privacy), null) { open(PRIVACY_URL) } }
@@ -144,6 +186,23 @@ fun AboutScreen(vm: MainViewModel, onBack: () -> Unit) {
             }
         }
     }
+}
+
+/** Apre l'app di posta col log allegato; se non c'è un'app di posta, la normale condivisione. */
+private fun mailLog(context: android.content.Context, file: java.io.File) {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    val subject = "Snowpaw ${BuildConfig.VERSION_NAME} log · ${Build.MANUFACTURER} ${Build.MODEL}"
+    val mail = Intent(Intent.ACTION_SEND)
+        .setType("text/plain")
+        .putExtra(Intent.EXTRA_SUBJECT, subject)
+        .putExtra(Intent.EXTRA_TEXT, context.getString(R.string.beta_mail_body))
+        .putExtra(Intent.EXTRA_STREAM, uri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        .apply { if (BuildConfig.DIAG_EMAIL.isNotBlank()) putExtra(Intent.EXTRA_EMAIL, arrayOf(BuildConfig.DIAG_EMAIL)) }
+    // solo app di posta: il selettore "mailto:" esclude chat e social
+    val onlyMail = Intent(mail).apply { selector = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")) }
+    runCatching { context.startActivity(onlyMail) }
+        .onFailure { context.startActivity(Intent.createChooser(mail, subject)) }
 }
 
 @Composable
