@@ -1,0 +1,18 @@
+package io.github.drcrck.slope
+
+import android.app.Application
+import org.osmdroid.config.Configuration
+import java.io.File
+
+class SlopeApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        // osmdroid: user agent obbligatorio per i server OpenStreetMap; cache delle mappe nella cache
+        // dell'app, così non serve il permesso di memoria e non finisce nel backup.
+        Configuration.getInstance().apply {
+            userAgentValue = packageName
+            osmdroidBasePath = File(cacheDir, "osmdroid")
+            osmdroidTileCache = File(cacheDir, "osmdroid/tiles")
+        }
+    }
+}

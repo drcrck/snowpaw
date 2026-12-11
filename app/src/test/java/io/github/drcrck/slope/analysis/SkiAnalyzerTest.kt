@@ -1,0 +1,139 @@
+package io.github.drcrck.slope.analysis
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.random.Random
+
+class SkiAnalyzerTest {
+
+    /** Costruisce una traccia sintetica: ogni tappa sposta in avanti di [metres] e cambia quota di [dAlt]. */
+    private class TrackBuilder(seed: Int = 42) {
+        val points = mutableListOf<TrackPoint>()
+        private val rnd = Random(seed)
+        private var time = 1_700_000_000_000L
+        private var lat = 46.0
+        private var alt = 1600.0
+
+        /** Tratto lungo [seconds], a velocità orizzontale [speed] m/s, con variazione di quota [dAlt]. */
+        fun leg(seconds: Int, speed: Double, dAlt: Double, stepS: Int = 2, noise: Double = 3.0): TrackBuilder {
+            val steps = seconds / stepS
+            repeat(steps) {
+                time += stepS * 1000L
+                lat += speed * stepS / 111_320.0
+                alt += dAlt / steps
+                points += TrackPoint(
+                    time = time,
+                    lat = lat,
+                    lon = 10.0,
+                    altitude = alt + (rnd.nextDouble() * 2 - 1) * noise,
+                    speed = (speed + (rnd.nextDouble() * 2 - 1) * 0.5).coerceAtLeast(0.0).toFloat(),
+                    accuracy = 5f,
+                )
+            }
+            return this
+        }
+
+        fun pause(seconds: Int) = leg(seconds, 0.0, 0.0)
+        fun gap(ms: Long) = apply { time += ms }
+    }
+
+    @Test
+    fun `three lift and run laps are detected`() {
+        val b = TrackBuilder()
+        repeat(3) {
+            b.pause(120)                    // coda all'impianto
+            b.leg(600, 3.0, +400.0)         // seggiovia
+            b.pause(60)                     // sosta in cima
+            b.leg(180, 15.0, -400.0)        // discesa a 54 km/h
+        }
+        val stats = SkiAnalyzer.analyze(b.points)
+
+        assertEquals(3, stats.runCount)
+        assertEquals(3, stats.lifts.size)
+        assertEquals(1200.0, stats.verticalDrop, 60.0)
+        // la discesa dura 180 s: la sosta in cima non deve essere conteggiata
+        stats.runs.forEach { assertEquals(180_000.0, it.durationMs.toDouble(), 20_000.0) }
+        assertEquals(15.0, stats.maxSpeed, 1.0)
+        assertEquals(3 * 180 * 15.0, stats.skiDistance, 300.0)
+    }
+
+    @Test
+    fun `small bumps inside a run do not split it`() {
+        val b = TrackBuilder()
+        b.leg(300, 3.0, +300.0)
+        b.leg(60, 12.0, -150.0)
+        b.leg(20, 4.0, +8.0)      // breve risalita di 8 m (sotto la soglia)
+        b.leg(60, 12.0, -150.0)
+        val stats = SkiAnalyzer.analyze(b.points)
+
+        assertEquals(1, stats.runCount)
+        assertEquals(292.0, stats.runs.single().vertical, 20.0)
+    }
+
+    @Test
+    fun `flat walking produces no segments`() {
+        val b = TrackBuilder()
+        b.leg(1800, 1.2, 0.0, noise = 4.0)
+        val stats = SkiAnalyzer.analyze(b.points)
+
+        assertEquals(0, stats.segments.size)
+        assertTrue(stats.totalDistance > 2000)
+    }
+
+    @Test
+    fun `long gap splits the track`() {
+        val b = TrackBuilder()
+        b.leg(300, 3.0, +300.0)
+        b.leg(60, 12.0, -100.0)
+        b.gap(60 * 60_000L)       // un'ora senza segnale (rifugio)
+        b.leg(60, 12.0, -100.0)
+        val stats = SkiAnalyzer.analyze(b.points)
+
+        assertEquals(2, stats.runCount)
+        // la distanza percorsa durante il buco non viene sommata
+        assertEquals(300 * 3.0 + 2 * 60 * 12.0, stats.totalDistance, 150.0)
+    }
+
+    @Test
+    fun `gps speed spikes are ignored for max speed`() {
+        val b = TrackBuilder()
+        b.leg(300, 3.0, +300.0)
+        b.leg(120, 14.0, -300.0)
+        val i = b.points.size - 30
+        b.points[i] = b.points[i].copy(speed = 40f) // picco isolato a 144 km/h
+        val stats = SkiAnalyzer.analyze(b.points)
+
+        assertEquals(14.0, stats.maxSpeed, 1.0)
+    }
+
+    @Test
+    fun `no altitude means no segments but distance still counted`() {
+        val b = TrackBuilder()
+        b.leg(300, 10.0, -300.0)
+        val pts = b.points.map { it.copy(altitude = null) }
+        val stats = SkiAnalyzer.analyze(pts)
+
+        assertEquals(0, stats.segments.size)
+        assertEquals(3000.0, stats.totalDistance, 100.0)
+    }
+
+    @Test
+    fun `bogus altitude on first fix is ignored`() {
+        val b = TrackBuilder()
+        b.leg(300, 3.0, +300.0)
+        b.leg(60, 12.0, -300.0)
+        b.points[0] = b.points[0].copy(altitude = 5.0) // fix iniziale con quota sbagliata
+        val stats = SkiAnalyzer.analyze(b.points)
+
+        assertEquals(1, stats.runCount)
+        assertEquals(1, stats.lifts.size)
+        assertEquals(1600.0, stats.minAltitude!!, 10.0)
+    }
+
+    @Test
+    fun `haversine distance`() {
+        // un grado di latitudine ≈ 111,2 km
+        assertEquals(111_195.0, SkiAnalyzer.distance(46.0, 10.0, 47.0, 10.0), 50.0)
+    }
+}
