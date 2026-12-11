@@ -25,7 +25,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.drcrck.snowpaw.analysis.Segment
 import io.github.drcrck.snowpaw.analysis.SegmentType
 import io.github.drcrck.snowpaw.analysis.TrackPoint
+import org.osmdroid.tileprovider.MapTileProviderBasic
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
@@ -33,6 +35,7 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Overlay
 import org.osmdroid.views.overlay.Polyline
+import org.osmdroid.views.overlay.TilesOverlay
 
 /**
  * Mappa OpenStreetMap con il tracciato: discese nel colore della pista, risalite tratteggiate in grigio,
@@ -53,7 +56,7 @@ fun TrackMap(
 
     LaunchedEffect(points, segments, colors, selected) {
         val geo = points.map { GeoPoint(it.lat, it.lon) }
-        map.overlays.clear()
+        map.clearTrack()
         map.addTrack(geo, segments, colors, selected, density)
         map.overlays += CopyrightOverlay(context)
         map.invalidate()
@@ -96,7 +99,7 @@ fun LiveMap(
 
     LaunchedEffect(points, segments) {
         val geo = points.map { GeoPoint(it.lat, it.lon) }
-        map.overlays.clear()
+        map.clearTrack()
         map.addTrack(geo, segments, segments.map { if (it.type == SegmentType.LIFT) TrackColors.lift else TrackColors.run }, null, density)
         map.overlays += here
         map.overlays += CopyrightOverlay(context)
@@ -124,7 +127,8 @@ private fun rememberMapView(): MapView {
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             minZoomLevel = 4.0
-            maxZoomLevel = 19.0
+            maxZoomLevel = 18.0
+            overlays += pistesOverlay(context)
         }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -144,6 +148,24 @@ private fun rememberMapView(): MapView {
     }
     return map
 }
+
+/**
+ * Piste da sci disegnate da OpenSnowMap.org (strato trasparente sopra OpenStreetMap, che le piste non le mostra).
+ * Colori per difficoltà, impianti in nero.
+ */
+private fun pistesOverlay(context: Context) = TilesOverlay(
+    MapTileProviderBasic(
+        context,
+        XYTileSource("OpenSnowMapPistes", 1, 18, 256, ".png", arrayOf("https://tiles.opensnowmap.org/pistes/"), "© OpenSnowMap.org"),
+    ),
+    context,
+).apply {
+    loadingBackgroundColor = android.graphics.Color.TRANSPARENT
+    loadingLineColor = android.graphics.Color.TRANSPARENT
+}
+
+/** Toglie tracciato e segnaposti, lascia lo strato delle piste. */
+private fun MapView.clearTrack() = overlays.removeAll { it !is TilesOverlay }
 
 private fun MapView.addTrack(
     geo: List<GeoPoint>,

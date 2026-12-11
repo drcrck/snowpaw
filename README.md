@@ -25,7 +25,8 @@
 - **Piste and lift names** with difficulty colors (green, blue, red, black, freeride) and the **resort name**, from
   OpenStreetMap data through the Overpass API. Downloaded once per day when you open it, then cached.
 - **Lift queues**: time in line before every lift, plus the day's time skiing, on lifts and in line.
-- **Map** of the day on OpenStreetMap; tap a run to highlight it and zoom in.
+- **Live map** while recording: your position, the track so far, follows you until you pan.
+- **Map** of the day on OpenStreetMap with the pistes layer from OpenSnowMap.org; tap a run to highlight it and zoom in.
 - **Charts**: altitude for the whole day; altitude and speed along the selected run.
 - **History, seasons and records**: season summary, all-time totals and personal bests.
 - **Share** a 1080×1350 image of the day (track and stats, drawn on the phone), or a **GPX** file.
@@ -102,11 +103,10 @@ adb shell bmgr backupnow io.github.drcrck.snowpaw
 
 ## Roadmap
 
-- Live map while recording
 - Edit a day (merge or split runs, fix a wrong segment)
 - Ski touring: climbs without lifts
 - Optional account with cloud sync
 
 ## License
 
-[GPL-3.0](LICENSE). Map and piste data © OpenStreetMap contributors (ODbL).
+[GPL-3.0](LICENSE). Map and piste data © OpenStreetMap contributors (ODbL). Piste map layer © [OpenSnowMap.org](https://www.opensnowmap.org) (CC BY-SA).

@@ -110,7 +110,7 @@
     <string name="link_source">Codice sorgente su GitHub</string>
     <string name="link_privacy">Informativa privacy</string>
     <string name="link_ad_consent">Scelte privacy per la pubblicità</string>
-    <string name="osm_attribution">Mappe e dati delle piste © OpenStreetMap contributors</string>
+    <string name="osm_attribution">Mappe e dati delle piste © OpenStreetMap contributors · Strato piste © OpenSnowMap.org</string>
 
     <!-- Notifica -->
     <string name="notification_channel">Registrazione</string>
