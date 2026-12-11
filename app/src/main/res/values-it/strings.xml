@@ -171,4 +171,13 @@
     <string name="recording_with_place">%1$s · %2$s</string>
     <string name="paused_long">In pausa da %1$s · giornata finita?</string>
     <string name="resumed_auto">Registrazione ripresa: ti sei mosso</string>
+    <string name="show_more">Mostra più statistiche</string>
+    <string name="show_less">Mostra la mappa</string>
+    <string name="this_run">Questa discesa</string>
+    <string name="run_speed_now">Velocità ora</string>
+    <string name="run_vertical_so_far">Dislivello finora</string>
+    <string name="run_time">Tempo</string>
+    <string name="stat_avg_speed">Velocità media</string>
+    <string name="stat_run_length">Lunghezza</string>
+    <string name="today">Oggi</string>
 </resources>

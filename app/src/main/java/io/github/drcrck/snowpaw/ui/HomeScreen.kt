@@ -10,6 +10,16 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import io.github.drcrck.snowpaw.analysis.LiveRun
+import io.github.drcrck.snowpaw.analysis.SessionStats
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.heightIn
@@ -395,8 +405,13 @@ private fun RecordingView(live: LiveState, onStop: () -> Unit, modifier: Modifie
     val gpsLost = fix != null && gpsLostMs > GPS_LOST_MS && !live.paused
     val activity = remember(live.track) { SkiAnalyzer.currentActivity(live.track) }
 
+    // pannello espanso o compatto: si ricorda l'ultima scelta anche alla prossima occhiata
+    val prefs = remember { context.getSharedPreferences("ui", android.content.Context.MODE_PRIVATE) }
+    var expanded by rememberSaveable { mutableStateOf(prefs.getBoolean("panel_expanded", false)) }
+    val mapShare by animateFloatAsState(if (expanded) MAP_SHARE_EXPANDED else MAP_SHARE_COMPACT, label = "map")
+
     Column(modifier) {
-        Box(Modifier.fillMaxWidth().weight(1f)) {
+        Box(Modifier.fillMaxWidth().weight(mapShare)) {
             if (fix == null && live.track.isEmpty()) {
                 // senza posizione la mappa mostrerebbe il mare al largo dell'Africa (0, 0)
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer), contentAlignment = Alignment.Center) {
@@ -447,10 +462,15 @@ private fun RecordingView(live: LiveState, onStop: () -> Unit, modifier: Modifie
         }
         LivePanel(
             live, activity = activity, gpsLost = gpsLost, now = now,
-            minHeight = LocalConfiguration.current.screenHeightDp.dp * 0.42f,
+            expanded = expanded,
+            onExpandedChange = {
+                expanded = it
+                prefs.edit().putBoolean("panel_expanded", it).apply()
+            },
             onPause = { TrackingService.pause(context) },
             onResume = { TrackingService.resume(context) },
             onStop = onStop,
+            modifier = Modifier.weight(1f - mapShare),
         )
     }
 }
@@ -507,85 +527,77 @@ private fun StatusPill(fix: TrackPoint?, paused: Boolean, gpsLost: Boolean, gpsL
     }
 }
 
+/** Quanto schermo prende la mappa: pannello compatto (mappa grande) o espanso (più numeri). */
+private const val MAP_SHARE_COMPACT = 0.58f
+private const val MAP_SHARE_EXPANDED = 0.26f
+/** Trascinamento minimo (dp) per cambiare posizione al pannello. */
+private const val DRAG_THRESHOLD_DP = 40
+
+/**
+ * Pannello in basso a due posizioni, come le schede di Maps: si tira su (o si tocca la linguetta)
+ * per vedere tutte le statistiche, giù per tornare alla mappa grande. Pausa e Stop restano sempre lì.
+ */
 @Composable
 private fun LivePanel(
     live: LiveState,
     activity: Activity?,
     gpsLost: Boolean,
     now: Long,
-    minHeight: Dp,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onStop: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val stats = live.stats
     val colors = MaterialTheme.colorScheme
-    Surface(color = colors.surface, contentColor = colors.onSurface, shadowElevation = 8.dp, modifier = Modifier.fillMaxWidth()) {
-        // il pannello prende almeno il 42% dello schermo: la mappa al sole aiuta poco, i numeri sì
-        Column(
-            Modifier.heightIn(min = minHeight).navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-          Column {
-            // 1. cosa sto facendo
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val (icon, label) = if (live.paused) {
-                    Icons.Filled.Pause to stringResource(R.string.paused_for, Format.elapsed(now - live.pausedSince))
-                } else {
-                    activityLabel(activity, gpsLost = gpsLost)
+    val density = LocalDensity.current
+    // la discesa in corso conta solo mentre si scende
+    val liveRun = remember(live.track, activity) {
+        if (activity == Activity.RUN && !live.paused) SkiAnalyzer.liveRun(live.track, stats) else null
+    }
+    Surface(color = colors.surface, contentColor = colors.onSurface, shadowElevation = 8.dp, modifier = modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxSize().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
+            // linguetta + riga di stato: si trascinano su e giù
+            var drag by remember { mutableFloatStateOf(0f) }
+            Column(
+                Modifier.fillMaxWidth().pointerInput(expanded) {
+                    detectVerticalDragGestures(
+                        onDragStart = { drag = 0f },
+                        onDragEnd = {
+                            val threshold = with(density) { DRAG_THRESHOLD_DP.dp.toPx() }
+                            if (drag < -threshold) onExpandedChange(true)
+                            else if (drag > threshold) onExpandedChange(false)
+                        },
+                    ) { _, dy -> drag += dy }
+                },
+            ) {
+                val handleDesc = stringResource(if (expanded) R.string.show_less else R.string.show_more)
+                Box(
+                    Modifier.fillMaxWidth().height(28.dp)
+                        .clickable(onClickLabel = handleDesc) { onExpandedChange(!expanded) }
+                        .semantics { contentDescription = handleDesc },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(Modifier.size(width = 40.dp, height = 5.dp).background(colors.outline, RoundedCornerShape(50)))
                 }
-                Icon(icon, null, tint = colors.primary, modifier = Modifier.size(28.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    label,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                )
-                // in pausa il tempo che conta è quello della pausa, già nel titolo: un solo orologio
-                if (!live.paused) {
-                    val active = live.activeMs(now)
-                    val elapsed = if (active < 60_000) stringResource(R.string.just_started) else Format.elapsed(active)
-                    val desc = stringResource(R.string.elapsed_desc, elapsed)
-                    Text(
-                        elapsed,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.onSurfaceVariant,
-                        modifier = Modifier.semantics { contentDescription = desc },
-                    )
+                ActivityRow(live, activity, gpsLost, now)
+            }
+            Spacer(Modifier.height(12.dp))
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                when {
+                    live.paused ->
+                        Text(stringResource(R.string.paused_hint), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
+                    expanded -> FullStats(live, liveRun)
+                    else -> CompactStats(stats, liveRun)
+                }
+                if (live.paused && expanded) {
+                    Spacer(Modifier.height(16.dp))
+                    FullStats(live, null)
                 }
             }
             Spacer(Modifier.height(12.dp))
-            if (live.paused) {
-                Text(stringResource(R.string.paused_hint), style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant)
-            } else {
-                // 2. l'ultima discesa: è di quella che si parla in seggiovia
-                val last = stats.runs.lastOrNull()
-                if (last == null) {
-                    Text(stringResource(R.string.no_runs_yet), style = MaterialTheme.typography.titleLarge)
-                } else {
-                    Text(stringResource(R.string.last_run), style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant)
-                    Row {
-                        HeroStat(stringResource(R.string.last_run_vertical), Format.meters(last.vertical), Modifier.weight(1f))
-                        HeroStat(stringResource(R.string.last_run_top), Format.speed(last.maxSpeed), Modifier.weight(1f))
-                    }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            // 3. la giornata, più piccola
-            Text(
-                stringResource(
-                    R.string.today_summary,
-                    pluralStringResource(R.plurals.runs_count, stats.runCount, stats.runCount),
-                    Format.meters(stats.verticalDrop),
-                    Format.distance(stats.skiDistance),
-                ),
-                // la giornata è il tabellone: colore pieno, si legge anche col riverbero
-                style = MaterialTheme.typography.titleMedium,
-            )
-          }
-            Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FilledTonalButton(
                     onClick = if (live.paused) onResume else onPause,
@@ -607,6 +619,137 @@ private fun LivePanel(
             }
         }
     }
+}
+
+/** Cosa sto facendo, e da quanto si registra (in pausa un solo orologio: quello della pausa). */
+@Composable
+private fun ActivityRow(live: LiveState, activity: Activity?, gpsLost: Boolean, now: Long) {
+    val colors = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val (icon, label) = if (live.paused) {
+            Icons.Filled.Pause to stringResource(R.string.paused_for, Format.elapsed(now - live.pausedSince))
+        } else {
+            activityLabel(activity, gpsLost = gpsLost)
+        }
+        Icon(icon, null, tint = colors.primary, modifier = Modifier.size(28.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        if (!live.paused) {
+            val active = live.activeMs(now)
+            val elapsed = if (active < 60_000) stringResource(R.string.just_started) else Format.elapsed(active)
+            val desc = stringResource(R.string.elapsed_desc, elapsed)
+            Text(
+                elapsed,
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.semantics { contentDescription = desc },
+            )
+        }
+    }
+}
+
+/** Pannello compatto: la discesa in corso (o l'ultima) in grande, la giornata in una riga. */
+@Composable
+private fun CompactStats(stats: SessionStats, liveRun: LiveRun?) {
+    val colors = MaterialTheme.colorScheme
+    val last = lastFinishedRun(stats, liveRun)
+    when {
+        liveRun != null -> {
+            Text(stringResource(R.string.this_run), style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant)
+            Row {
+                HeroStat(stringResource(R.string.run_vertical_so_far), Format.meters(liveRun.vertical), Modifier.weight(1f))
+                HeroStat(stringResource(R.string.run_speed_now), Format.speed(liveRun.speedNow), Modifier.weight(1f))
+            }
+        }
+        last != null -> {
+            Text(stringResource(R.string.last_run), style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant)
+            Row {
+                HeroStat(stringResource(R.string.last_run_vertical), Format.meters(last.vertical), Modifier.weight(1f))
+                HeroStat(stringResource(R.string.last_run_top), Format.speed(last.maxSpeed), Modifier.weight(1f))
+            }
+        }
+        else -> Text(stringResource(R.string.no_runs_yet), style = MaterialTheme.typography.titleLarge)
+    }
+    Spacer(Modifier.height(8.dp))
+    TodayLine(stats)
+}
+
+/** L'ultima discesa conclusa: se quella in corso è già stata contata, è la precedente. */
+private fun lastFinishedRun(stats: SessionStats, liveRun: LiveRun?) =
+    if (liveRun?.countedAsLastRun == true) stats.runs.getOrNull(stats.runs.size - 2) else stats.runs.lastOrNull()
+
+@Composable
+private fun TodayLine(stats: SessionStats) {
+    // la giornata è il tabellone: colore pieno, si legge anche col riverbero
+    Text(
+        stringResource(
+            R.string.today_summary,
+            pluralStringResource(R.plurals.runs_count, stats.runCount, stats.runCount),
+            Format.meters(stats.verticalDrop),
+            Format.distance(stats.skiDistance),
+        ),
+        style = MaterialTheme.typography.titleMedium,
+    )
+}
+
+/** Pannello espanso: discesa in corso, ultima discesa e giornata, ciascuna col suo titolo. */
+@Composable
+private fun FullStats(live: LiveState, liveRun: LiveRun?) {
+    val stats = live.stats
+    if (liveRun != null) {
+        StatSection(
+            stringResource(R.string.this_run),
+            listOf(
+                stringResource(R.string.run_speed_now) to Format.speed(liveRun.speedNow),
+                stringResource(R.string.run_vertical_so_far) to Format.meters(liveRun.vertical),
+                stringResource(R.string.run_time) to Format.duration(liveRun.durationMs),
+            ),
+        )
+    }
+    lastFinishedRun(stats, liveRun)?.let { last ->
+        StatSection(
+            stringResource(R.string.last_run),
+            listOf(
+                stringResource(R.string.last_run_vertical) to Format.meters(last.vertical),
+                stringResource(R.string.last_run_top) to Format.speed(last.maxSpeed),
+                stringResource(R.string.stat_avg_speed) to Format.speed(last.avgSpeed),
+                stringResource(R.string.stat_run_length) to Format.distance(last.distance),
+                stringResource(R.string.run_time) to Format.duration(last.durationMs),
+            ),
+        )
+    }
+    StatSection(
+        stringResource(R.string.today),
+        listOf(
+            stringResource(R.string.stat_runs) to stats.runCount.toString(),
+            stringResource(R.string.stat_vertical) to Format.meters(stats.verticalDrop),
+            stringResource(R.string.stat_ski_distance) to Format.distance(stats.skiDistance),
+            stringResource(R.string.stat_top_speed) to Format.speed(stats.maxSpeed),
+            stringResource(R.string.stat_ski_time) to Format.duration(stats.skiTimeMs),
+            stringResource(R.string.stat_lifts) to stats.lifts.size.toString(),
+            stringResource(R.string.stat_on_lifts) to Format.duration(stats.liftTimeMs),
+            stringResource(R.string.stat_in_queue) to Format.duration(stats.waitTimeMs),
+            stringResource(R.string.stat_altitude) to Format.meters(live.lastFix?.altitude),
+            stringResource(R.string.stat_max_altitude) to Format.meters(stats.maxAltitude),
+        ),
+    )
+}
+
+@Composable
+private fun StatSection(title: String, items: List<Pair<String, String>>) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(bottom = 8.dp).semantics { heading() },
+    )
+    StatGrid(items, columns = 3)
+    Spacer(Modifier.height(20.dp))
 }
 
 /** Senza segnale non si sa cosa stia facendo: lo si dice, invece di indovinare "fermo". */

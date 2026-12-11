@@ -213,4 +213,16 @@ class SkiAnalyzerTest {
 
         assertEquals(null, SkiAnalyzer.currentActivity(emptyList()))
     }
+
+    @Test
+    fun `live run measures the descent in progress from the top`() {
+        // risalita di 200 m, poi 60 s di discesa a 12 m/s perdendo 120 m: la discesa non è ancora finita
+        val points = TrackBuilder().leg(300, 3.0, +200.0).leg(60, 12.0, -120.0).points
+        val live = SkiAnalyzer.liveRun(points, SkiAnalyzer.analyze(points))!!
+        assertEquals(120.0, live.vertical, 10.0)
+        assertEquals(60_000.0, live.durationMs.toDouble(), 6_000.0)
+        assertEquals(12.0, live.speedNow, 1.5)
+
+        assertEquals(null, SkiAnalyzer.liveRun(emptyList(), SessionStats.EMPTY))
+    }
 }

@@ -173,4 +173,13 @@
     <string name="recording_with_place">%1$s · %2$s</string>
     <string name="paused_long">Paused for %1$s · done for the day?</string>
     <string name="resumed_auto">Recording again: you started moving</string>
+    <string name="show_more">Show more stats</string>
+    <string name="show_less">Show the map</string>
+    <string name="this_run">This run</string>
+    <string name="run_speed_now">Speed now</string>
+    <string name="run_vertical_so_far">Vertical so far</string>
+    <string name="run_time">Time</string>
+    <string name="stat_avg_speed">Average speed</string>
+    <string name="stat_run_length">Length</string>
+    <string name="today">Today</string>
 </resources>

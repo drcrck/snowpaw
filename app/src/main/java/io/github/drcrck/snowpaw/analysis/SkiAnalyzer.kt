@@ -24,6 +24,15 @@ enum class SegmentType { RUN, LIFT }
 /** Cosa sta facendo lo sciatore adesso, per la schermata dal vivo. */
 enum class Activity { RUN, LIFT, STOPPED }
 
+/** La discesa in corso, finché non è conclusa: dislivello dalla cima, durata, velocità adesso (m/s). */
+data class LiveRun(
+    val vertical: Double,
+    val durationMs: Long,
+    val speedNow: Double,
+    /** L'analisi l'ha già registrata come ultima discesa: allora l'"ultima" conclusa è la precedente. */
+    val countedAsLastRun: Boolean = false,
+)
+
 /** Una discesa o una risalita. Indici (inclusivi) riferiti alla lista di punti analizzata. */
 data class Segment(
     val type: SegmentType,
@@ -92,6 +101,8 @@ object SkiAnalyzer {
     private const val VERTICAL_RATE_MS = 0.35
     /** In piano, sopra questa velocità (m/s) si sta sciando, non camminando. */
     private const val FLAT_SKI_SPEED_MS = 2.5
+    /** Un segmento che finisce entro questi punti dalla fine è ancora in corso. */
+    private const val LIVE_TAIL_POINTS = 6
 
     const val PIVOT_THRESHOLD_M = 15.0
     const val MIN_SEGMENT_VERTICAL_M = 30.0
@@ -429,6 +440,30 @@ object SkiAnalyzer {
             if (rate < -VERTICAL_RATE_MS) return Activity.RUN
         }
         return if (speed > FLAT_SKI_SPEED_MS) Activity.RUN else Activity.STOPPED
+    }
+
+    /**
+     * La discesa in corso: dal punto più alto dopo l'ultima risalita fino ad adesso.
+     * Se l'analisi ha già aperto la discesa come segmento (finisce in fondo alla traccia), si parte da lì.
+     */
+    fun liveRun(points: List<TrackPoint>, stats: SessionStats): LiveRun? {
+        if (points.size < 3) return null
+        val last = stats.segments.lastOrNull()
+        val ongoing = last != null && last.type == SegmentType.RUN && last.endIndex >= points.size - LIVE_TAIL_POINTS
+        val from = when {
+            last == null -> 0
+            ongoing -> last.startIndex
+            else -> last.endIndex
+        }.coerceIn(0, points.size - 2)
+        val window = points.subList(from, points.size)
+        val top = window.filter { it.altitude != null }.maxByOrNull { it.altitude!! } ?: return null
+        val now = points.last()
+        val vertical = (top.altitude!! - (now.altitude ?: return null)).coerceAtLeast(0.0)
+        // velocità del telefono se c'è, altrimenti dagli spostamenti degli ultimi ~10 s
+        val prev = points[(points.size - 6).coerceAtLeast(from)]
+        val moved = if (now.time > prev.time) distance(prev, now) / ((now.time - prev.time) / 1000.0) else 0.0
+        val speed = now.speed?.toDouble()?.takeIf { it > 0.0 } ?: moved
+        return LiveRun(vertical, (now.time - top.time).coerceAtLeast(0L), speed, countedAsLastRun = ongoing)
     }
 
     fun distance(a: TrackPoint, b: TrackPoint): Double = distance(a.lat, a.lon, b.lat, b.lon)
