@@ -167,7 +167,7 @@
     <string name="stop_text_discard_short">This recording is under 5 minutes and has no runs, so it will not be kept.</string>
     <string name="stop_text_discard_nogps">Snowpaw has not had a GPS position yet, so there is nothing to keep.</string>
     <string name="stop_and_discard">Stop and discard</string>
-    <string name="discarded_nogps_text">Snowpaw never got a GPS position, so there was nothing to record. Next time, wait for “GPS good” before putting your phone away.</string>
+    <string name="discarded_nogps_text">Snowpaw never got a GPS position, so there was nothing to record. Next time, wait until the map shows where you are before putting your phone away.</string>
     <string name="battery_done">Done: Snowpaw can record all day.</string>
     <string name="osm_live_attribution">© OpenStreetMap contributors · OpenSnowMap.org</string>
     <string name="recording_with_place">%1$s · %2$s</string>

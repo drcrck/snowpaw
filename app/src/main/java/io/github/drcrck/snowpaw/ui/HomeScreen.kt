@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -98,11 +97,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.DialogProperties
 import android.widget.Toast
 import androidx.compose.ui.res.painterResource
@@ -545,7 +542,7 @@ private fun StatusPill(fix: TrackPoint?, paused: Boolean, gpsLost: Boolean, gpsL
 
 /** Quanto schermo prende la mappa: pannello compatto (mappa grande) o espanso (più numeri). */
 private const val MAP_SHARE_COMPACT = 0.58f
-private const val MAP_SHARE_EXPANDED = 0.26f
+private const val MAP_SHARE_EXPANDED = 0.40f
 /** Trascinamento minimo (dp) per cambiare posizione al pannello. */
 private const val DRAG_THRESHOLD_DP = 40
 
@@ -757,19 +754,25 @@ private fun MoreStats(stats: SessionStats, liveRun: LiveRun?) {
         Spacer(Modifier.height(20.dp))
     }
     lastFinishedRun(stats, liveRun)?.let { last ->
-        StatSection(
-            stringResource(R.string.last_run),
-            buildList {
-                // con la discesa in corso in grande, l'ultima va descritta tutta; altrimenti i due numeri sono già sopra
-                if (liveRun != null) {
-                    add(stringResource(R.string.last_run_vertical) to Format.meters(last.vertical))
-                    add(stringResource(R.string.last_run_top) to Format.speed(last.maxSpeed))
-                }
-                add(stringResource(R.string.stat_avg_speed) to Format.speed(last.avgSpeed))
-                add(stringResource(R.string.stat_run_length) to Format.distance(last.distance))
-                add(stringResource(R.string.run_time) to Format.duration(last.durationMs))
-            },
+        val details = listOf(
+            stringResource(R.string.stat_avg_speed) to Format.speed(last.avgSpeed),
+            stringResource(R.string.stat_run_length) to Format.distance(last.distance),
+            stringResource(R.string.run_time) to Format.duration(last.durationMs),
         )
+        if (liveRun != null) {
+            // in grande c'è la discesa in corso: l'ultima conclusa ha la sua sezione, completa
+            StatSection(
+                stringResource(R.string.last_run),
+                listOf(
+                    stringResource(R.string.last_run_vertical) to Format.meters(last.vertical),
+                    stringResource(R.string.last_run_top) to Format.speed(last.maxSpeed),
+                ) + details,
+            )
+        } else {
+            // continua "Ultima discesa" dei numeri grandi qui sopra: stesso titolo, non ripetuto
+            StatGrid(details, columns = 3)
+            Spacer(Modifier.height(20.dp))
+        }
     }
     StatSection(
         stringResource(R.string.today),

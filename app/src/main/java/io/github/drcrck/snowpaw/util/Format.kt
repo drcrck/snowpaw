@@ -27,6 +27,8 @@ object Format {
     /** "1:02:03" o "12:05" */
     /** Tempo trascorso per un'occhiata: "2 h 14 min", "38 min". Niente secondi che scorrono. */
     fun elapsed(ms: Long): String {
+        // "0 min" sembrerebbe un errore (es. tempo sugli sci mentre si sta sciando)
+        if (ms in 1 until 60_000) return "< 1 min"
         val minutes = (ms / 60_000).coerceAtLeast(0)
         val h = minutes / 60
         val m = minutes % 60
