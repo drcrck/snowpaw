@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.drcrck.snowpaw.ads.Ads
 import io.github.drcrck.snowpaw.ui.DetailScreen
 import io.github.drcrck.snowpaw.ui.HomeScreen
 import io.github.drcrck.snowpaw.ui.MainViewModel
@@ -21,6 +22,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent { SnowpawTheme { SnowpawNavigation() } }
+        // Consenso pubblicità (UMP) e AdMob: solo nella versione Play, no-op nella foss
+        Ads.init(this)
     }
 }
 

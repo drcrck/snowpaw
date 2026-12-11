@@ -6,14 +6,28 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Firma di rilascio: keystore.properties (vedi keystore.properties.example). Senza file → build non firmata.
-val keystore = Properties().apply {
-    val f = rootProject.file("keystore.properties")
+/** Legge un file .properties opzionale nella radice del progetto (non versionato). */
+fun localProps(name: String): Properties = Properties().apply {
+    val f = rootProject.file(name)
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+// Firma di rilascio: keystore.properties (vedi keystore.properties.example). Senza file → build non firmata.
+val keystore = localProps("keystore.properties")
+
+// ID AdMob: ads.properties (vedi ads.properties.example). Senza file → ID di TEST ufficiali di Google.
+val ads = localProps("ads.properties")
+val admobAppId = ads.getProperty("admob.appId", "ca-app-pub-3940256099942544~3347511713")
+val admobBannerId = ads.getProperty("admob.bannerId", "ca-app-pub-3940256099942544/9214589741")
+
 android {
     namespace = "io.github.drcrck.snowpaw"
+
+    // IzzyOnDroid / F-Droid: nessun blocco cifrato di Google nella firma dell'APK
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
     compileSdk {
         version = release(36)
     }
@@ -49,12 +63,28 @@ android {
         }
     }
 
+    // Due versioni dallo stesso codice:
+    //  - foss: nessuna pubblicità, nessuna libreria Google (GPS di sistema; adatta a F-Droid)
+    //  - play: quella pubblicata su Google Play (Fused Location + un banner AdMob fuori dalla registrazione)
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("foss") {
+            dimension = "distribution"
+        }
+        create("play") {
+            dimension = "distribution"
+            manifestPlaceholders["admobAppId"] = admobAppId
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"$admobBannerId\"")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -78,8 +108,12 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.play.services.location)
     implementation(libs.osmdroid)
+
+    // Solo nella versione Play
+    "playImplementation"(libs.play.services.location)
+    "playImplementation"(libs.play.services.ads)
+    "playImplementation"(libs.ump)
 
     testImplementation(libs.junit)
     debugImplementation(libs.androidx.compose.ui.tooling)

@@ -10,25 +10,19 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.location.Location
 import android.os.Build
 import android.os.IBinder
-import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import com.google.android.gms.location.FusedLocationProviderClient
-import com.google.android.gms.location.LocationCallback
-import com.google.android.gms.location.LocationRequest
-import com.google.android.gms.location.LocationResult
-import com.google.android.gms.location.LocationServices
-import com.google.android.gms.location.Priority
 import io.github.drcrck.snowpaw.MainActivity
 import io.github.drcrck.snowpaw.R
 import io.github.drcrck.snowpaw.analysis.SessionStats
 import io.github.drcrck.snowpaw.analysis.SkiAnalyzer
 import io.github.drcrck.snowpaw.analysis.TrackPoint
 import io.github.drcrck.snowpaw.data.SnowpawRepository
+import io.github.drcrck.snowpaw.location.LocationSource
+import io.github.drcrck.snowpaw.location.LocationSources
 import io.github.drcrck.snowpaw.util.Format
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +72,7 @@ class TrackingService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var repo: SnowpawRepository
-    private lateinit var fused: FusedLocationProviderClient
+    private lateinit var location: LocationSource
 
     private var running = false
     private var beginJob: Job? = null
@@ -91,19 +85,12 @@ class TrackingService : Service() {
     private var lastSaved: TrackPoint? = null
     private var sinceAnalysis = 0
 
-    private val callback = object : LocationCallback() {
-        override fun onLocationResult(result: LocationResult) {
-            val ch = channel ?: return
-            result.locations.forEach { ch.trySend(it.toTrackPoint()) }
-        }
-    }
-
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         repo = SnowpawRepository.get(this)
-        fused = LocationServices.getFusedLocationProviderClient(this)
+        location = LocationSources.create(this)
         val channel = NotificationChannel(CHANNEL_ID, "Registrazione", NotificationManager.IMPORTANCE_LOW).apply {
             description = "Notifica fissa mentre Snowpaw registra la giornata"
             setShowBadge(false)
@@ -159,12 +146,8 @@ class TrackingService : Service() {
     }
 
     private fun requestUpdates() {
-        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, INTERVAL_MS)
-            .setMinUpdateIntervalMillis(INTERVAL_MS / 2)
-            .setWaitForAccurateLocation(false)
-            .build()
         try {
-            fused.requestLocationUpdates(request, callback, Looper.getMainLooper())
+            location.start(INTERVAL_MS) { p -> channel?.trySend(p) }
         } catch (_: SecurityException) {
             stopTracking()
         }
@@ -204,7 +187,7 @@ class TrackingService : Service() {
         running = false
         scope.launch {
             beginJob?.join()
-            withContext(Dispatchers.Main) { fused.removeLocationUpdates(callback) }
+            withContext(Dispatchers.Main) { location.stop() }
             channel?.close()
             channel = null
             consumer?.join()
@@ -220,7 +203,7 @@ class TrackingService : Service() {
     }
 
     override fun onDestroy() {
-        fused.removeLocationUpdates(callback)
+        location.stop()
         scope.cancel()
         super.onDestroy()
     }
@@ -254,21 +237,4 @@ class TrackingService : Service() {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }
-}
-
-private fun Location.toTrackPoint(): TrackPoint {
-    // Quota sul livello del mare se il telefono la fornisce (Android 14+), altrimenti quella GPS (ellissoide).
-    val alt = when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && hasMslAltitude() -> mslAltitudeMeters
-        hasAltitude() -> altitude
-        else -> null
-    }
-    return TrackPoint(
-        time = time,
-        lat = latitude,
-        lon = longitude,
-        altitude = alt,
-        speed = if (hasSpeed()) speed else null,
-        accuracy = if (hasAccuracy()) accuracy else null,
-    )
 }

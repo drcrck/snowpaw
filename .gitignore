@@ -17,3 +17,6 @@ keystore.properties
 # Segreti di rilascio: MAI su GitHub
 /keystore
 /release
+
+# ID AdMob reali: MAI su GitHub
+ads.properties
