@@ -33,9 +33,21 @@ Il bundle esce in `app/build/outputs/bundle/playRelease/app-play-release.aab`. S
 versione `play`; la `foss` (senza pubblicità né librerie Google) si distribuisce come APK su GitHub.
 Prima di ogni nuova versione aumenta `versionCode` (e `versionName`) in `app/build.gradle.kts`.
 
-Senza `ads.properties` la build usa gli ID di test di Google: prima di caricare su Play crea l'app e il
-blocco annunci banner in AdMob e metti gli ID reali in `ads.properties`. Nella console AdMob collega l'app
-alla scheda Play e attiva il **messaggio GDPR** (Privacy e messaggi): l'app lo mostra tramite UMP.
+Senza `ads.properties` la build usa gli ID di test di Google (banner "Test Ad"). AdMob può collegare l'app
+solo quando la scheda Play è pubblica, quindi la prima beta aperta (0.4.3) esce con gli ID di test: appena
+è online crea l'app e il blocco annunci banner in AdMob, metti gli ID reali in `ads.properties` e carica
+una nuova versione. Nella console AdMob collega l'app alla scheda Play e attiva il **messaggio GDPR**
+(Privacy e messaggi): l'app lo mostra tramite UMP.
+
+## Stato
+
+- App creata nell'account sviluppatore personale (Diego Rigoni), ID app Play `4972545869263822327`.
+- **Test interno**: 0.4.3 (versionCode 8) pubblicata il 14/12/2026; link di adesione
+  <https://play.google.com/apps/internaltest/4701096499809141982>.
+- **Test aperto**: 0.4.3 inviata per la revisione il 14/12/2026, tutti i paesi, schede it-IT ed en-US,
+  pubblicazione gestita disattivata (esce da sola dopo l'approvazione).
+- Video per il servizio in primo piano: <https://youtube.com/shorts/xrHE9vRWomE> (registrato
+  sull'emulatore, inglese, tema scuro, GPS simulato).
 
 ## Passi nella Play Console
 
@@ -63,8 +75,10 @@ marketing*.
 - Tipo: *Posizione*
 - Caso d'uso: registrazione di un'attività sportiva (sci) avviata dall'utente; la notifica resta visibile
   e permette di terminare la registrazione.
+- Attività scelta nella Console: *Aggiornamenti della posizione in background → Altro*.
 - Serve un **video** (anche non in elenco su YouTube) che mostri: tocco su *Inizia*, la notifica fissa
   (con *Pausa*/*Riprendi*), la registrazione che prosegue a schermo spento, *Termina* dall'app.
+  Obbligatorio per il test aperto, non per quello interno.
 - Caso d'uso alternativo da citare: la pausa in baita riduce il GPS a una posizione al minuto e la
   registrazione riprende da sola quando l'utente si sposta.
 
@@ -95,7 +109,12 @@ altri utenti).
 **Pubblico di destinazione**: 13 anni e oltre.
 
 **App di notizie**: No. **App governativa**: No. **Funzionalità finanziarie**: No. **App per la salute**:
-No (traccia un'attività sportiva ma non dati sanitari).
+dichiarata *Attività fisica e fitness* (traccia un'attività sportiva; nessun dato sanitario, nessun
+requisito regionale richiesto).
+
+**ID pubblicità**, finalità dichiarate: *Analisi*, *Pubblicità o marketing*, *Prevenzione delle frodi*.
+
+**Dichiarazione asset AI** (scheda dello Store): *Non etichettare gli asset*.
 
 **Categoria**: *Sport*. Tag: sci, snowboard, GPS.
 
@@ -103,3 +122,6 @@ No (traccia un'attività sportiva ma non dati sanitari).
 
 - Provare in pista più giornate e tarare le soglie di `SkiAnalyzer` se servono.
 - Inserire gli ID AdMob reali e verificare il modulo di consenso su un telefono in Italia.
+- Dialogo di Stop: può proporre "Stop and discard" quando il contatore live segna 0 discese anche se
+  il calcolo finale ne trova una (a volte salva, a volte "Nothing to save"): da allineare.
+- `PRIVACY.md`: aggiungere una sezione sull'eliminazione dei dati con nome dell'app e passaggi.
