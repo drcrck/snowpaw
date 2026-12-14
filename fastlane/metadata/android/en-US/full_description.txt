@@ -3,6 +3,12 @@ Snowpaw records your days skiing and snowboarding. Tap "Start", put your phone i
 ★ RUNS AND LIFTS DETECTED AUTOMATICALLY
 Snowpaw follows your altitude and knows when you're on a lift and when you're skiing down. For every run you get time, duration, distance, vertical and top speed, with altitude and speed charts.
 
+★ EVERYTHING AT A GLANCE, EVEN WITH GLOVES ON
+While skiing down you see the vertical and top speed of the run in large type; on the lift, your last run and the day so far. Pull the panel up for every number, down for the big map with the pistes.
+
+★ PAUSE AT THE HUT
+One tap on Pause and the GPS rests to save battery. When you ski off again, recording resumes by itself.
+
 ★ PISTE NAMES AND COLORS
 Every run gets the name and color of its piste (green, blue, red, black) and every lift its name, from OpenStreetMap open data.
 
@@ -18,7 +24,7 @@ Queue time before every lift, and the day's totals: time skiing, on lifts and in
 An image with your track and stats, ready for WhatsApp and Instagram. Or a GPX file for Strava, Google Earth and Komoot.
 
 ★ WORKS WITH THE SCREEN OFF
-Recording continues in your pocket, with a notification to stop it at any time.
+Recording continues in your pocket. The lock-screen notification tells you what you're doing (on a lift, skiing, no GPS) and how the day is going.
 
 ★ YOUR DATA IS YOURS
 • No account: your days stay on your phone and in your device's Google backup
@@ -26,6 +32,6 @@ Recording continues in your pocket, with a notification to stop it at any time.
 
 ★ FREE AND OPEN SOURCE
 All the code is public on GitHub: https://github.com/drcrck/snowpaw
-This version shows a small ad banner in the list of days, never while recording. An ad-free version is also available on GitHub.
+This version shows a small ad banner in the list of days and in the day detail, never while recording. An ad-free version is also available on GitHub.
 
-Snowpaw is in beta: bug reports and ideas are welcome on GitHub.
+Snowpaw is in beta: bug reports and ideas are welcome on GitHub. From About you can also email us a technical log of your day (no positions) to help improve run detection.

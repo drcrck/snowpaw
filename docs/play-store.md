@@ -7,7 +7,7 @@ Play Console.
 
 | Cosa | Dove |
 |---|---|
-| Bundle firmato con la chiave di caricamento (versione `play`) | `release/snowpaw-<versione>-beta.aab` (non su git) |
+| Bundle firmato con la chiave di caricamento (versione `play`) | `release/snowpaw-<versione>-beta.aab` (non su git; ultimo: `snowpaw-0.4.3-beta.aab`, versionCode 8) |
 | ID AdMob reali (app e banner) | `ads.properties` (non su git; modello in `ads.properties.example`) |
 | Chiave di caricamento | `keystore/snowpaw-upload.jks` + password in `keystore.properties` (non su git: **fanne una copia di sicurezza**, senza non potrai pubblicare aggiornamenti finché Google non la reimposta) |
 | Icona 512×512 | `fastlane/metadata/android/<lingua>/images/icon.png` |
@@ -21,8 +21,13 @@ Gli screenshot usano giornate dimostrative generate (non registrate dal vivo).
 ## Creare la build
 
 ```
-./gradlew bundlePlayRelease
+./gradlew --stop; rm -rf app/build
+./gradlew :app:bundlePlayRelease :app:assemblePlayRelease --rerun-tasks --no-build-cache
 ```
+
+Build da zero: una volta KSP ha saltato il database di Room e la release non partiva. Prima di caricare,
+controlla che `unzip -p <aab> 'base/dex/classes*.dex' | grep -ac AppDatabase_Impl` dia almeno 1 e prova
+l'APK `play` della stessa build sull'emulatore.
 
 Il bundle esce in `app/build/outputs/bundle/playRelease/app-play-release.aab`. Su Google Play va solo la
 versione `play`; la `foss` (senza pubblicità né librerie Google) si distribuisce come APK su GitHub.
@@ -58,8 +63,10 @@ marketing*.
 - Tipo: *Posizione*
 - Caso d'uso: registrazione di un'attività sportiva (sci) avviata dall'utente; la notifica resta visibile
   e permette di terminare la registrazione.
-- Serve un **video** (anche non in elenco su YouTube) che mostri: tocco su *Inizia*, la notifica fissa,
-  la registrazione che prosegue a schermo spento, *Termina* dalla notifica o dall'app.
+- Serve un **video** (anche non in elenco su YouTube) che mostri: tocco su *Inizia*, la notifica fissa
+  (con *Pausa*/*Riprendi*), la registrazione che prosegue a schermo spento, *Termina* dall'app.
+- Caso d'uso alternativo da citare: la pausa in baita riduce il GPS a una posizione al minuto e la
+  registrazione riprende da sola quando l'utente si sposta.
 
 **Sicurezza dei dati** (proposta: verificala tu prima di inviare; la parte AdMob segue la
 [guida di Google](https://developers.google.com/admob/android/privacy/play-data-disclosure)):
@@ -74,6 +81,9 @@ marketing*.
   - *Attività nell'app → Interazioni con l'app* (impressioni e clic degli annunci): raccolte e condivise,
     stesse finalità.
   - *Informazioni e prestazioni dell'app → Diagnostica*: raccolte da AdMob, finalità *Analisi*.
+  - *Informazioni e prestazioni dell'app → Log degli arresti anomali* e *Diagnostica* (log beta): raccolti,
+    **facoltativi**, non condivisi, finalità *Analisi*. Il log resta sul telefono ed esce solo se l'utente
+    tocca "Invia log beta" e manda la mail; dichiararlo è la scelta prudente.
 - Dati criptati in transito: **Sì** (mappe, Overpass e annunci via HTTPS, backup Google criptato).
 - Possibilità di chiedere l'eliminazione: **Sì**: eliminando una giornata o disinstallando l'app; nessun
   dato sta su server dello sviluppatore. I dati pubblicitari sono gestiti da Google.

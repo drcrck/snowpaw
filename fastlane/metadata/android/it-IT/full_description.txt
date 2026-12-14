@@ -3,6 +3,12 @@ Snowpaw registra le tue giornate sugli sci e sullo snowboard. Premi "Inizia", me
 ★ DISCESE E RISALITE RICONOSCIUTE DA SOLE
 Snowpaw segue la quota e capisce quando sei sull'impianto e quando scendi. Per ogni discesa vedi orario, durata, distanza, dislivello e velocità massima, con i grafici di quota e velocità.
 
+★ TUTTO A COLPO D'OCCHIO, ANCHE CON I GUANTI
+Durante la discesa vedi in grande il dislivello e la velocità massima; in seggiovia, l'ultima discesa e la giornata fino a ora. Tira su il pannello per tutti i numeri, giù per la mappa grande con le piste.
+
+★ PAUSA IN BAITA
+Un tocco su Pausa e il GPS riposa per risparmiare batteria. Quando riparti con gli sci la registrazione riprende da sola.
+
 ★ NOMI E COLORI DELLE PISTE
 Ogni discesa prende il nome e il colore della pista (verde, blu, rossa, nera) e ogni risalita il nome dell'impianto, dai dati aperti di OpenStreetMap.
 
@@ -18,7 +24,7 @@ Il tempo in coda prima di ogni impianto, e il totale della giornata: tempo in pi
 Un'immagine con il tracciato e le statistiche, pronta per WhatsApp e Instagram. O il file GPX per Strava, Google Earth e Komoot.
 
 ★ FUNZIONA A SCHERMO SPENTO
-La registrazione continua in tasca, con una notifica da cui puoi terminarla in qualsiasi momento.
+La registrazione continua in tasca. La notifica sulla schermata di blocco ti dice cosa stai facendo (in risalita, in discesa, senza GPS) e com'è andata la giornata finora.
 
 ★ I TUOI DATI SONO TUOI
 • Nessun account: le giornate restano sul telefono e nel backup Google del tuo dispositivo
@@ -26,6 +32,6 @@ La registrazione continua in tasca, con una notifica da cui puoi terminarla in q
 
 ★ GRATUITA E OPEN SOURCE
 Tutto il codice è pubblico su GitHub: https://github.com/drcrck/snowpaw
-Questa versione mostra un piccolo banner pubblicitario nell'elenco delle giornate, mai durante la registrazione. Su GitHub trovi anche la versione senza pubblicità.
+Questa versione mostra un piccolo banner pubblicitario nell'elenco e nel dettaglio delle giornate, mai durante la registrazione. Su GitHub trovi anche la versione senza pubblicità.
 
-Snowpaw è in beta: segnalazioni e suggerimenti sono benvenuti su GitHub.
+Snowpaw è in beta: segnalazioni e suggerimenti sono benvenuti su GitHub. Da Informazioni puoi anche inviarci per email un log tecnico della giornata (senza posizioni) per aiutarci a migliorare il riconoscimento delle discese.
