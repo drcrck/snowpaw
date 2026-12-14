@@ -49,6 +49,18 @@ class SnowpawRepository private constructor(private val dao: SessionDao) {
         return FinishResult(finished, null)
     }
 
+    /**
+     * Cosa farebbe [finishSession] adesso, senza chiudere nulla: null se la giornata verrebbe tenuta.
+     * Il dialogo di Stop lo usa al posto delle statistiche live, che il servizio ricalcola solo ogni
+     * qualche punto e possono non vedere ancora una discesa che il salvataggio troverà.
+     */
+    suspend fun discardReason(id: Long): DiscardReason? {
+        val points = points(id)
+        if (points.size < 2) return DiscardReason.NO_GPS
+        val stats = withContext(Dispatchers.Default) { SkiAnalyzer.analyze(points) }
+        return if (isTooShort(points.last().time - points.first().time, stats.runCount)) DiscardReason.TOO_SHORT else null
+    }
+
     /** Riallinea le statistiche salvate a quelle appena calcolate (es. dopo un miglioramento dell'analisi). */
     suspend fun refreshStats(session: SessionEntity, stats: SessionStats): SessionEntity {
         val updated = session.withStats(stats, endTime = session.endTime ?: return session)

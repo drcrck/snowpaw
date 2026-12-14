@@ -149,6 +149,15 @@ fun HomeScreen(
     val finishRequested by TrackingState.finishRequested.collectAsStateWithLifecycle()
     var permissionDenied by remember { mutableStateOf(false) }
     var confirmStop by remember { mutableStateOf(false) }
+    // il verdetto del dialogo di Stop viene dalla stessa analisi del salvataggio, non dai numeri live
+    var stopVerdict by remember { mutableStateOf<StopVerdict?>(null) }
+    LaunchedEffect(confirmStop) {
+        stopVerdict = if (confirmStop) {
+            // la giornata aperta nel database, la stessa che il servizio chiuderà
+            val repo = SnowpawRepository.get(context)
+            StopVerdict(repo.openSession()?.let { repo.discardReason(it.id) } ?: DiscardReason.NO_GPS)
+        } else null
+    }
     var batteryWarning by remember { mutableStateOf(false) }
     // si è andati nelle impostazioni della batteria: al ritorno la registrazione parte da sola
     var pendingStart by rememberSaveable { mutableStateOf(false) }
@@ -280,14 +289,13 @@ fun HomeScreen(
             )
         }
     }
-    if (confirmStop) {
+    val verdict = stopVerdict
+    if (confirmStop && verdict != null) {
         SnowDialog(onDismiss = { confirmStop = false }) {
-            val track = live.track
-            val discard = when {
-                track.size < 2 -> R.string.stop_text_discard_nogps
-                SnowpawRepository.isTooShort(track.last().time - track.first().time, live.stats.runCount) ->
-                    R.string.stop_text_discard_short
-                else -> null
+            val discard = when (verdict.discard) {
+                DiscardReason.NO_GPS -> R.string.stop_text_discard_nogps
+                DiscardReason.TOO_SHORT -> R.string.stop_text_discard_short
+                null -> null
             }
             DialogText(stringResource(R.string.stop_title), stringResource(discard ?: R.string.stop_text))
             DialogButtons(
@@ -313,6 +321,9 @@ fun HomeScreen(
         )
     }
 }
+
+/** Esito previsto dello Stop: [discard] null se la giornata verrà tenuta. */
+private data class StopVerdict(val discard: DiscardReason?)
 
 // ---------------------------------------------------------------------------------------------
 // Prima della registrazione

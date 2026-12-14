@@ -122,6 +122,6 @@ requisito regionale richiesto).
 
 - Provare in pista più giornate e tarare le soglie di `SkiAnalyzer` se servono.
 - Inserire gli ID AdMob reali e verificare il modulo di consenso su un telefono in Italia.
-- Dialogo di Stop: può proporre "Stop and discard" quando il contatore live segna 0 discese anche se
-  il calcolo finale ne trova una (a volte salva, a volte "Nothing to save"): da allineare.
+- Dialogo di Stop allineato al salvataggio (stessa analisi sui punti del database): arriva con la
+  prossima versione caricata su Play; la 0.4.3 può ancora dire "Stop and discard" e poi salvare.
 - `PRIVACY.md`: aggiungere una sezione sull'eliminazione dei dati con nome dell'app e passaggi.
