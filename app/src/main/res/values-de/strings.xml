@@ -1,0 +1,193 @@
+<resources>
+
+
+    <!-- Home -->
+    <string name="ready_title">Bereit zu fahren?</string>
+    <string name="ready_text">Starte die Aufnahme und steck das Handy in die Tasche: Es funktioniert auch mit gesperrtem Bildschirm.</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+    <string name="recording">Aufnahme läuft</string>
+    <string name="waiting_gps">Wartet auf GPS…</string>
+    <string name="gps_accuracy">GPS ±%1$d m</string>
+    <string name="recenter">Zentrieren</string>
+    <string name="gps_ok">GPS ok</string>
+    <string name="season_title">Saison %1$s</string>
+    <string name="days_title">Tage</string>
+    <string name="no_days">Noch keine Tage aufgenommen. Tippe auf “Start”, wenn du auf der Piste bist: Snowpaw erkennt automatisch Abfahrten und Lifte.</string>
+    <string name="permission_title">Standort benötigt</string>
+    <string name="permission_text">Snowpaw benötigt deinen exakten Standort, um Abfahrten aufzuzeichnen. Lasse es in den App-Einstellungen zu unter Berechtigungen → Standort.</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="stop_title">Tag beenden?</string>
+    <string name="stop_text">Die Aufnahme wird beendet und der Tag gespeichert.</string>
+    <string name="keep_going">Weiter aufnehmen</string>
+    <string name="records">Aufnahmen</string>
+    <string name="about">Über</string>
+
+    <!-- Statistiche -->
+    <string name="stat_runs">Abfahrten</string>
+    <string name="stat_lifts">Lifte</string>
+    <string name="stat_vertical">Höhenm.</string>
+    <string name="stat_ski_distance">Fartstrecke</string>
+    <string name="stat_total_distance">Gesamtstrecke</string>
+    <string name="stat_top_speed">Max Geschw.</string>
+    <string name="stat_altitude">Höhe</string>
+    <string name="stat_max_altitude">Höchster Punkt</string>
+    <string name="stat_days">Tage</string>
+    <string name="stat_on_lifts">auf Liften</string>
+    <string name="stat_in_queue">Wartezeit</string>
+    <string name="stat_ski_time">Fahrtzeit</string>
+    <plurals name="runs_count">
+        <item quantity="one">%d run</item>
+        <item quantity="other">%d runs</item>
+    </plurals>
+    <string name="day_summary">%1$s · %2$s Höhe · %3$s · Max. %4$s</string>
+    <string name="time_range">%1$s–%2$s</string>
+
+    <!-- Giornata -->
+    <string name="back">zurück</string>
+    <string name="share_image">Bild teilen</string>
+    <string name="export_gpx">GPX exportieren</string>
+    <string name="rename">Umbenennen</string>
+    <string name="delete">Löschen</string>
+    <string name="more">mehr</string>
+    <string name="day_times">%1$s · %2$s von %3$s auf der Piste</string>
+    <string name="runs_and_lifts">Lifte und Abfahrten</string>
+    <string name="no_runs">In dieser Aufnahme wurden keine Lifte erkannt.</string>
+    <string name="run_n">Abfahrt %1$d</string>
+    <string name="lift">Lift</string>
+    <string name="queue">Wartezeit %1$s</string>
+    <string name="top_speed_short">Max. %1$s</string>
+    <string name="delete_title">Diesen Tag löschen?</string>
+    <string name="delete_text">Die Aufnahme und ihre Statistik wird permanent gelöscht.</string>
+    <string name="rename_title">Name des Tages</string>
+    <string name="rename_hint">e.g. Neuschnee Pistentag auf Cervinia</string>
+    <string name="save">Speichern</string>
+    <string name="profile_day">Höhe über den Tag</string>
+    <string name="profile_altitude">Höhe</string>
+    <string name="profile_speed">Geschwindigkeit</string>
+    <string name="pistes_unavailable">Pistennamen momentan nicht verfügbar (Quelle: OpenStreetMap).</string>
+    <string name="retry">Wiederholen</string>
+    <string name="pistes_loading">Suche nach Pistennamen auf OpenStreetMap…</string>
+    <string name="share_footer">Aufgenommen mit Snowpaw · Kostenlos und Open Source</string>
+
+    <!-- Impianti -->
+    <string name="lift_chair_lift">Sessellift</string>
+    <string name="lift_gondola">Gondel</string>
+    <string name="lift_cable_car">Seilbahn</string>
+    <string name="lift_drag_lift">Schlepplift</string>
+    <string name="lift_t_bar">Schlepplift</string>
+    <string name="lift_j_bar">Schlepplift</string>
+    <string name="lift_platter">Schlepplift</string>
+    <string name="lift_rope_tow">Seillift</string>
+    <string name="lift_magic_carpet">Teppichlift</string>
+    <string name="lift_mixed_lift">Gondel und Sessellift</string>
+
+    <!-- Record -->
+    <string name="records_lifetime">Gesamt</string>
+    <string name="records_personal">Persönliche Rekorde</string>
+    <string name="records_seasons">Saisonen</string>
+    <string name="record_top_speed">Maximale Geschwindigkeit</string>
+    <string name="record_most_vertical">Meisten Höhenmeter an einem Tag</string>
+    <string name="record_most_runs">Meiste Abfahrten an einem Tag</string>
+    <string name="record_longest_day">Längste Fahrtstrecke eines Tages</string>
+    <string name="records_empty">Deine Aufnahmen erscheinen hier nach dem ersten Tag.</string>
+
+    <!-- Informazioni -->
+    <string name="about_tagline">Nimm deinen Pistentag kostenlos auf.</string>
+    <string name="version">Version %1$s</string>
+    <string name="promise_open">Kostenlos und Open-Source (GPL-3.0): Der gesamte Code ist öffentlich.</string>
+    <string name="promise_private">Kein Account nötig: Deine Tage bleiben auf deinem Gerät und deinem eigenen Google Backup.</string>
+    <string name="promise_ads_play">Diese Version zeigt ein kleines Banner in der Liste aller Tage, nie während der Aufnahme.</string>
+    <string name="promise_ads_foss">Diese Version hat keine Werbung oder Google-Dienste.</string>
+    <string name="your_data">Deine Daten</string>
+    <string name="backup_export">Sicherungskopie exportieren</string>
+    <string name="backup_export_text">Speichere alle deine Tage in einer Datei.</string>
+    <string name="backup_import">Importiere Sicherungskopie</string>
+    <string name="backup_import_text">Füge die Tage aus einer Snowpaw-Sicherungskopie hinzu.</string>
+    <string name="backup_done">Sicherung exportiert: %1$d Tage</string>
+    <string name="import_done">%1$d Tage importiert (%2$d bereits vorhanden).</string>
+    <string name="backup_error">Etwas ist schief gelaufen: %1$s</string>
+    <string name="links">Links</string>
+    <string name="link_source">Quellcode auf GitHub</string>
+    <string name="link_privacy">Datenschutzrichtlinie</string>
+    <string name="link_ad_consent">Datenschutzeinstellungen für Werbung</string>
+    <string name="osm_attribution">Karten- und Pistendaten © OpenStreetMap contributors · Pistenkartenebene © OpenSnowMap.org</string>
+
+    <!-- Notifica -->
+    <string name="notification_channel">Aufnahme läuft</string>
+    <string name="notification_channel_text">Dauerhafte Benachrichtigung während Snowpaw den Tag aufnimmt</string>
+    <string name="notification_title">Snowpaw nimmt auf</string>
+    <string name="notification_waiting">Wartet auf GPS…</string>
+    <string name="battery_title">Bevor es losgeht</string>
+    <string name="battery_text">Manche Handys stoppen Apps bei gesperrtem BildschirmSome phones stop apps with the screen off to save battery. Remove the restriction so Snowpaw records the whole day.</string>
+    <string name="battery_hint_xiaomi">In den Einstellungen: Energiesparmodus → Keine Einschränkungen. Auto-Start ebenfalls einschalten.</string>
+    <string name="battery_hint_huawei">In den Einstellungen: Akku → App-Start → Manuell verwalten, alle Schalter einschalten.</string>
+    <string name="battery_hint_samsung">In the settings that open: Battery → Unrestricted.</string>
+    <string name="battery_hint_other">In the settings that open: Battery → Unrestricted (or “Don\'t optimize”).</string>
+    <string name="battery_open_settings">Einstellungen öffnen</string>
+    <string name="battery_record_anyway">Trotzdem aufnehmen</string>
+    <string name="battery_row">Batterieeinstellungen</string>
+    <string name="battery_row_ok">Keine Einschränkungen: Snowpaw kann den ganzen Tag aufnehmen.</string>
+    <string name="battery_row_restricted">Die Batterie wird optimiert: Das Smartphone könnte aufhören aufzunehmen. Tippe um zu ändern.</string>
+    <string name="stop_confirm">Tag beenden</string>
+    <string name="gps_good">GPS gut</string>
+    <string name="gps_weak">GPS schwach</string>
+    <string name="gps_lost">Kein GPS-Signal</string>
+    <string name="gps_lost_for">Kein GPS-Signal · %1$s</string>
+    <string name="activity_lift">Auf einem Lift</string>
+    <string name="activity_run">In Fahrt</string>
+    <string name="activity_stopped">Gestoppt</string>
+    <string name="activity_starting">Los gehts</string>
+    <string name="live_secondary">Max. %1$s · %2$s gefahren</string>
+    <string name="elapsed_desc">Aufnahme seit %1$s</string>
+    <string name="saved_title">Tag gespeichert</string>
+    <string name="saved_open">Tag ansehen</string>
+    <string name="saved_done">Erledigt</string>
+    <string name="discarded_title">Nichts zu speichern</string>
+    <string name="discarded_text">Die Aufnahme war unter 5 Minuten lang und hatte keine Abfehrten. Sie wurde nicht gespeichert</string>
+    <string name="open_settings">Einstellungen öffnen</string>
+    <string name="battery_back_hint">Komme hierher zurück, wenn erledigt: Die Aufnahme startet automatisch.</string>
+    <string name="season_secondary">%1$s gefahren · Max. %2$s</string>
+    <string name="activity_searching">Sucht GPS…</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Fortfahren</string>
+    <string name="paused">Pausiert</string>
+    <string name="paused_for">Pausiert · %1$s</string>
+    <string name="paused_hint">GPS im Ruhemodus, um Batterie zu sparen, bis du weiterfährst.</string>
+    <string name="notification_day">Heute: %1$s · %2$s Höhe</string>
+    <string name="recording_with">Aufnahme läuft · %1$s</string>
+    <string name="just_started">Gerade gestartet</string>
+    <string name="last_run">Letzte Abfahrt</string>
+    <string name="last_run_vertical">Höhe</string>
+    <string name="last_run_top">Max. Geschw.</string>
+    <string name="no_runs_yet">Deine erste Abfahrt erscheint hier.</string>
+    <string name="today_summary">Heute: %1$s · %2$s Höhe · %3$s gefahren</string>
+    <string name="gps_outdoors_tip">Kein GPS? Geh nach draußen mit klarer Sicht auf den Himmel.</string>
+    <string name="stop_text_discard_short">Diese Aufnahme ist unter 5 Minuten lang und hat keine erkannten Abfahrten, deswegen wird sie nicht gespeichert.</string>
+    <string name="stop_text_discard_nogps">Snowpaw hat noch keinen Standort registriert, es gibt nichts zu speichern.</string>
+    <string name="stop_and_discard">Stoppen und verwerfen</string>
+    <string name="discarded_nogps_text">"Snowpaw hat keinen Standort erhalten, somit gibt es nichts aufzunehmen. Warte nächstes Mal auf "</string>
+    <string name="battery_done">Erledigt: Snowpaw kann den ganzen Tag aufnehmen.</string>
+    <string name="osm_live_attribution">© OpenStreetMap contributors · OpenSnowMap.org</string>
+    <string name="recording_with_place">%1$s · %2$s</string>
+    <string name="paused_long">Paused for %1$s · done for the day?</string>
+    <string name="resumed_auto">Aufnahme fortgesetzt: Bewegung festgestellt</string>
+    <string name="show_more">Weitere Statistiken</string>
+    <string name="show_less">Karte zeigen</string>
+    <string name="this_run">Diese Abfahrt</string>
+    <string name="run_speed_now">Akt. Geschw.</string>
+    <string name="run_vertical_so_far">Höhenm. bis jetzt</string>
+    <string name="run_time">Zeit</string>
+    <string name="stat_avg_speed">⌀-Geschwindigkeit</string>
+    <string name="stat_run_length">Länge</string>
+    <string name="today">Heute</string>
+    <string name="stat_skied">gefahren</string>
+    <string name="just_paused">Just paused</string>
+    <string name="beta_section">Beta</string>
+    <string name="beta_mode">Betamodus: Diagnose-Bericht</string>
+    <string name="beta_mode_text">Records how GPS, analysis and battery behave during the day, to improve Snowpaw. No positions, stays on your phone until you send it. Negligible battery use.</string>
+    <string name="beta_send">Beta Log-Bericht senden</string>
+    <string name="beta_send_text">Per Mail, als Anhang (%1$s)</string>
+    <string name="beta_mail_body">Snowpaw diagnostic log attached. Notes on the day (runs, lifts, problems):\n\n</string>
+</resources>
